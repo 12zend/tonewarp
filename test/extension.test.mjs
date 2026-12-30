@@ -235,5 +235,5 @@ test('提出用の ZIP: 一番上に manifest があり、元のファイルと�
 });
 test('プライバシーポリシーは、JavaScript なしで読める', async () => {
     const res = await fetch(`${site.base}/privacy`), text = await res.text();
-    assert.equal(res.status, 200); assert.ok(text.includes('scratchcsrftoken') && text.includes('Limited Use requirements') && text.match(/<script[^>]*>/g).join() === '<script src="/js/boot.js">');
+    assert.equal(res.status, 200); assert.ok(text.includes('scratchcsrftoken') && text.includes('github.com/12zend/tonewarp/issues') && !/公開前に記入|[\w.]+@[\w.]+/.test(text) && text.match(/<script[^>]*>/g).join() === '<script src="/js/boot.js">');
 });

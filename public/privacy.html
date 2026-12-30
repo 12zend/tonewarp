@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>プライバシーポリシー - tonewarp</title>
-<meta name="description" content="tonewarp と拡張機能 tonewarp connect が扱う情報と、その使い道。">
+<title>プライバシーポリシー / Privacy policy - tonewarp</title>
+<meta name="description" content="tonewarp と拡張機能 tonewarp connect が扱う情報と、その使い道。What tonewarp and its extension handle, and why.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff">
 <script src="/js/boot.js"></script>
@@ -13,11 +13,11 @@
 </head>
 <body>
 <main id="main">
-<div class="page prose-page">
+<div class="page prose-page" data-in="ja" lang="ja">
 <p><a href="/">tonewarp</a></p>
 <h1 class="display">プライバシーポリシー</h1>
 <p class="lede">サイト tonewarp と、ブラウザーの拡張機能 tonewarp connect が扱う情報についての説明です。</p>
-<p class="fine">2026年12月30日から。<a href="#en" lang="en">English</a></p>
+<p class="fine">2026年12月30日から。<a href="/privacy?lang=en" lang="en">English</a></p>
 <p>tonewarp は個人が作っている非公式のサイトです。Scratch 財団と Scratch チームは関わっていません。</p>
 
 <h2>拡張機能がすること</h2>
@@ -29,10 +29,10 @@
 <li><strong>Scratch のログイン:</strong> Scratch への通信に、ブラウザーがログインの Cookie を付けます。拡張機能がその値を読むことはありません。</li>
 <li><strong>ユーザー名、ユーザー番号、トークン:</strong> 誰のログインかを確かめるために、Scratch から受け取ります。トークンは操作に要る合言葉で、Scratch に送り返すだけです。</li>
 <li><strong>scratchcsrftoken という Cookie:</strong> 送信に Scratch が求める合札です。読んで、Scratch に送り返します。</li>
-<li><strong>送るもの:</strong> あなたが押したときの、コメントの本文、好き、お気に入り、フォロー。</li>
-<li><strong>受け取るもの:</strong> フォロー中の人とその新作、作品に好きやお気に入りを付けたかどうか。</li>
+<li><strong>送るもの:</strong> あなたが押したときの、作品・スタジオ・プロフィールへのコメント、好き、お気に入り、フォロー。自分の作品の「使い方」と「メモとクレジット」を保存したときの、その文。</li>
+<li><strong>受け取るもの:</strong> フォロー中の人とその新作、作品に好きやお気に入りを付けたかどうか、編集する自分の作品の今の文。</li>
 </ul>
-<p>tonewarp のページに渡すのは、ユーザー名、ユーザー番号、操作の結果、受け取った一覧だけです。これらはページの表示とおすすめの計算に使い、サーバーには送りません。ただし、自分や誰かのプロフィールを開くと、その名前はほかのページと同じようにサーバーを通ります。</p>
+<p>tonewarp のページに渡すのは、ユーザー名、ユーザー番号、操作の結果、受け取った一覧と文だけです。これらはページの表示とおすすめの計算に使い、サーバーには送りません。ただし、プロフィールや作品のページを開くと、自分のものでも、その名前や番号はほかのページと同じようにサーバーを通ります。</p>
 <p>これ以外には使いません。広告、信用の審査、AI の学習には使わず、売ることも、Scratch 以外に渡すこともありません。</p>
 
 <h2>保存する場所と期間</h2>
@@ -41,6 +41,8 @@
 <li><strong>トークンとユーザー名:</strong> 拡張機能のメモリーに置き、最長1分だけ使い回します。</li>
 <li><strong>操作の種類と時刻:</strong> 送りすぎを防ぐため、直近の分だけを、ブラウザーを閉じるまで拡張機能のメモリーに置きます。</li>
 <li><strong>ログインしたという印:</strong> 次に開いたときに自動でログインするため、サイトがこのブラウザーに残します。名前やログイン情報は含みません。</li>
+<li><strong>作品の文の書きかけ:</strong> 途中でやめても続きを書けるように、タブを閉じるまで、サイトがこのブラウザーに残します。</li>
+<li><strong>直したばかりの作品の文:</strong> 古い文が出るのを防ぐため、作品の番号と文をサイトがこのブラウザーに残します。使うのは1日までで、次に文を直したときに消えます。</li>
 </ul>
 
 <h2>やめ方</h2>
@@ -49,14 +51,14 @@
 <li><strong>同意を取り消す:</strong> 拡張機能のアイコンを押して「接続をやめる」を選ぶと、同意と Scratch へのアクセスの許可がなくなり、拡張機能に残したものも消えます。</li>
 <li><strong>拡張機能を消す:</strong> 残したものも一緒に消えます。</li>
 </ul>
-<p>どの方法でも、Scratch のほうはログインしたままで、送ったコメントなども Scratch に残ります。</p>
+<p>どの方法でも、Scratch のほうはログインしたままで、送ったコメントや直した文は Scratch に残ります。</p>
 <p class="fine">2026年12月30日より前の版は、暗号化したログイン情報を Cookie に入れていました。今のサーバーは、その Cookie が届いたら、中身を使わずに消します。</p>
 
 <h2>サイトが扱う、そのほかの情報</h2>
 <ul>
-<li><strong>端末に残すもの:</strong> 遊んだ作品と時間、好きなジャンル、前回のおすすめ。サーバーには送りません。「履歴」のページから消せます。</li>
-<li><strong>検索:</strong> 検索した言葉、開いた作品やユーザーの名前は、Scratch から情報をもらうためにサーバーを通ります。おすすめの候補を探すときは、よく遊ぶタグや作者の名前で検索します。</li>
-<li><strong>IP アドレス:</strong> 使いすぎを防ぐため、送信の回数を数える間だけ、サーバーのメモリーに置きます。</li>
+<li><strong>端末に残すもの:</strong> 遊んだ作品と時間、好きなジャンル、前回のおすすめ、選んだ配色と言語。サーバーには送りません。履歴、ジャンル、おすすめは「履歴」のページから消せます。速く表示するために、見た一覧や作品のデータもブラウザーが覚えます。</li>
+<li><strong>検索:</strong> 検索した言葉、開いた作品やユーザーの名前、画面の言語は、Scratch から情報をもらうためにサーバーを通ります。おすすめの候補を探すときは、よく遊ぶタグや作者の名前で検索します。</li>
+<li><strong>IP アドレス:</strong> 使いすぎを防ぐため、通信の回数を数える間だけ、サーバーのメモリーに置きます。</li>
 <li><strong>不具合の記録:</strong> 通信に失敗したとき、開いた場所 (作品の番号やユーザー名を含むことがあります) とエラーの種類を記録します。送る操作とログイン情報は、そもそもサーバーに届きません。</li>
 <li><strong>パスワード:</strong> tonewarp に入力する場所はありません。</li>
 </ul>
@@ -68,28 +70,77 @@
 <li><strong>Scratch:</strong> 作品、画像、音は、あなたのブラウザーが Scratch から直接読み込みます。アカウントの操作は、拡張機能から Scratch に直接届きます。</li>
 </ul>
 
-<h2>拡張機能についての約束</h2>
-<p>tonewarp connect が受け取った情報の使用は、Limited Use の要件を含む、Chrome ウェブストアのユーザーデータに関するポリシーに従います。</p>
-
 <h2>年齢</h2>
 <p>保護者の同意が必要な年齢の人は、使う前に保護者と相談してください。</p>
 
-<h2>変更と連絡先</h2>
-<p>扱うもの、送る先、使い道のどれかを変えるときは、このページを直し、拡張機能でもう一度同意を求めます。</p>
-<p>連絡先: 【公開前に記入: 問い合わせ用のメールアドレス】</p>
-
-<div lang="en">
-<h2 id="en">Privacy policy (English)</h2>
-<p>This policy covers the tonewarp website and the tonewarp connect browser extension. tonewarp is an unofficial site made by an individual. It is not affiliated with the Scratch Foundation or the Scratch Team.</p>
-<p><strong>What the extension does.</strong> When you act on tonewarp, the extension sends it straight from this browser to Scratch, using the Scratch login in this browser. <strong>Your login is never given to the tonewarp server.</strong> The extension talks only to scratch.mit.edu and api.scratch.mit.edu, over HTTPS, and only after you choose “Agree and use” in the extension and allow access to those sites. Only the one site named on that screen can ask it to act.</p>
-<p><strong>What it handles.</strong> The browser attaches your Scratch login cookie to requests to Scratch; the extension does not read its value. The extension gets your username, user number and an action token from Scratch, and reads the cookie named scratchcsrftoken, which Scratch requires for sending. The token and that cookie are only sent back to Scratch. It sends the comments, loves, favorites and follows you make, and receives who you follow, their new projects, and whether you have loved or favorited a project. The tonewarp page gets only your username, your user number, the results and those lists; it uses them for display and recommendations and does not send them to the server. If you open a profile, including your own, that name passes through the server like any other page. None of this is used for advertising, credit decisions or AI training, sold, or given to anyone but Scratch.</p>
-<p><strong>Storage.</strong> The extension stores the fact that you agreed until you disconnect. It keeps the token and username in memory and reuses them for up to one minute, and the type and time of recent actions in memory until the browser closes, to prevent sending too much. The site keeps a mark in this browser that you logged in, without your name or login, so it can log you in again.</p>
-<p><strong>Stopping.</strong> Log out on tonewarp and it stops asking the extension until you log in again. Click the extension’s icon and choose “Disconnect” to withdraw your consent and the access to Scratch and clear what the extension stored. Removing the extension clears it too. You stay logged in to Scratch, and what you posted stays on Scratch. Versions before December 30, 2026 kept an encrypted login in a cookie; the server now deletes that cookie without using it.</p>
-<p><strong>Other data on the site.</strong> Play history, favorite genres and recommendations stay on your device. Search words, and the projects and users you open, pass through the server to get information from Scratch. Recommendations search for tags and creators you often play. Your IP address is held in memory to limit how often requests are made. When a request fails, the address opened (which can include a project number or username) and the type of error are logged. Account actions and logins never reach the server, and there is no place to enter a password. There are no analytics or ads.</p>
-<p><strong>Other companies.</strong> The site runs on Cloudflare, which processes traffic, including IP addresses. Your browser loads projects, images and sounds directly from Scratch, and the extension sends account actions directly to Scratch.</p>
-<p><strong>Limited Use.</strong> The use of information received by tonewarp connect will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
-<p><strong>Age, changes and contact.</strong> If you need a parent or guardian’s consent at your age, talk to them before using it. If what is handled, where it goes or how it is used changes, this page will be updated and the extension will ask for your consent again. Contact: 【公開前に記入: contact email address】</p>
+<h2>変更と問い合わせ</h2>
+<p>拡張機能が扱うもの、送る先、使い道のどれかを変えるときは、このページを直し、拡張機能でもう一度同意を求めます。</p>
+<p>質問や不具合は、<a href="https://github.com/12zend/tonewarp/issues" target="_blank" rel="noopener">GitHub の Issues</a> で受け付けています。だれでも読める場所なので、個人の情報やログイン情報は書かないでください。</p>
 </div>
+
+<div class="page prose-page" data-in="en" lang="en">
+<p><a href="/">tonewarp</a></p>
+<h1 class="display">Privacy policy</h1>
+<p class="lede">What the tonewarp website and the tonewarp connect browser extension handle, and why.</p>
+<p class="fine">In effect from December 30, 2026. <a href="/privacy?lang=ja" lang="ja">日本語</a></p>
+<p>tonewarp is an unofficial site made by an individual. It is not affiliated with the Scratch Foundation or the Scratch Team.</p>
+
+<h2>What the extension does</h2>
+<p>When you act on tonewarp, the extension sends it straight from this browser to Scratch, using the Scratch login in this browser. <strong>Your login is never given to the tonewarp server.</strong> The extension talks only to scratch.mit.edu and api.scratch.mit.edu, always over an encrypted connection (HTTPS).</p>
+<p>It contacts Scratch only after you choose “Agree and use” in the extension and allow access when the browser asks. Only the one site named on that screen can ask it to act.</p>
+
+<h2>What the extension handles</h2>
+<ul>
+<li><strong>Your Scratch login:</strong> the browser attaches your login cookie to requests to Scratch. The extension does not read its value.</li>
+<li><strong>Username, user number and token:</strong> received from Scratch to confirm whose login it is. The token is a key needed for actions and is only sent back to Scratch.</li>
+<li><strong>The cookie named scratchcsrftoken:</strong> Scratch requires it for sending. It is read and sent back to Scratch.</li>
+<li><strong>What is sent:</strong> the comments on projects, studios and profiles, loves, favorites and follows you make, and the instructions or the notes and credits of your own project when you save them.</li>
+<li><strong>What is received:</strong> who you follow and their new projects, whether you have loved or favorited a project, and the current text of your own project when you edit it.</li>
+</ul>
+<p>The tonewarp page gets only your username, your user number, the results, and the lists and text received. It uses them for display and recommendations and does not send them to the server. If you open a profile or project page, though, its name or number passes through the server like any other page, even when it is your own.</p>
+<p>None of this is used for anything else. It is not used for advertising, credit decisions or AI training, not sold, and not given to anyone but Scratch.</p>
+
+<h2>Where things are kept, and for how long</h2>
+<ul>
+<li><strong>The fact that you agreed:</strong> in the extension, until you disconnect.</li>
+<li><strong>Token and username:</strong> in the extension’s memory, reused for up to one minute.</li>
+<li><strong>Type and time of recent actions:</strong> in the extension’s memory until the browser closes, to prevent sending too much.</li>
+<li><strong>The fact that you logged in:</strong> kept by the site in this browser, so it can log you in next time. It does not include your name or login.</li>
+<li><strong>Drafts of project text:</strong> kept by the site in this browser until you close the tab, so you can continue later.</li>
+<li><strong>Project text you just edited:</strong> the project number and the text are kept by the site in this browser, so you don’t see the old text. They are used for up to one day and removed the next time you edit a project’s text.</li>
+</ul>
+
+<h2>How to stop</h2>
+<ul>
+<li><strong>Log out:</strong> choose “Log out” from the menu at the top right of tonewarp. It won’t ask the extension for anything until you press “Log in” again.</li>
+<li><strong>Withdraw your consent:</strong> click the extension’s icon and choose “Disconnect”. Your consent and the access to Scratch are withdrawn, and what the extension stored is cleared.</li>
+<li><strong>Remove the extension:</strong> what it stored is removed too.</li>
+</ul>
+<p>Either way you stay logged in to Scratch, and the comments you posted and the text you edited stay on Scratch.</p>
+<p class="fine">Versions before December 30, 2026 kept an encrypted login in a cookie. If that cookie arrives, the server now deletes it without using it.</p>
+
+<h2>Other data on the site</h2>
+<ul>
+<li><strong>Kept on your device:</strong> the projects you played and for how long, favorite genres, your last recommendations, and the theme and language you chose. None of it is sent to the server. You can clear the history, genres and recommendations on the “History” page. To load faster, the browser also remembers lists and project data you have seen.</li>
+<li><strong>Search:</strong> the words you search for, the projects and users you open and the display language pass through the server to get information from Scratch. To find recommendations, tonewarp searches for tags and creators you often play.</li>
+<li><strong>IP address:</strong> held in the server’s memory only while counting requests, to prevent overuse.</li>
+<li><strong>Error records:</strong> when a request fails, the address opened (which can include a project number or username) and the type of error are recorded. Account actions and logins never reach the server in the first place.</li>
+<li><strong>Passwords:</strong> there is no place to enter one on tonewarp.</li>
+</ul>
+<p>There are no analytics or ads.</p>
+
+<h2>Other companies involved</h2>
+<ul>
+<li><strong>Cloudflare:</strong> runs this site. Traffic passes through it, and it processes IP addresses and similar data.</li>
+<li><strong>Scratch:</strong> your browser loads projects, images and sounds directly from Scratch. Account actions go from the extension directly to Scratch.</li>
+</ul>
+
+<h2>Age</h2>
+<p>If you need a parent or guardian’s consent at your age, please talk to them before using it.</p>
+
+<h2>Changes and questions</h2>
+<p>If what the extension handles, where it goes or how it is used changes, this page will be updated and the extension will ask for your consent again.</p>
+<p>Questions and problems are welcome on <a href="https://github.com/12zend/tonewarp/issues" target="_blank" rel="noopener">GitHub Issues</a>. Anyone can read what is posted there, so please don’t include personal details or login information.</p>
 </div>
 </main>
 </body>

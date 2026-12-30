@@ -42,7 +42,7 @@ export default {
     'history.lede': 'この端末にだけ保存され、おすすめを選ぶのに使います。', 'history.played': '遊んだ作品', 'history.none': '遊んだ作品はまだありません', 'history.find': '作品をさがす', 'history.clear': '履歴を消す', 'history.cleared': '履歴を消しました',
     'history.sure': '履歴、選んだジャンル、おすすめをこの端末から消します。元に戻せません。',
 
-    'account.title': 'Scratch アカウントでログイン', 'account.lede': 'コメント、好き、お気に入り、フォローに使います。', 'account.go': 'Scratch のログインで続ける', 'account.asking': '拡張機能の確認画面を開きました。読んで決めると、ここに戻ります。', 'account.done': '{name} でログインしました',
+    'account.title': 'Scratch アカウントでログイン', 'account.lede': 'コメント、好き、お気に入り、フォローと、自分の作品の文の編集に使います。', 'account.go': 'Scratch のログインで続ける', 'account.asking': '拡張機能の確認画面を開きました。読んで決めると、ここに戻ります。', 'account.done': '{name} でログインしました',
     'account.out': 'ログアウトしました。Scratch のほうはログインしたままです', 'account.scratch': 'Scratch を開く', 'account.how': 'このブラウザーの Scratch のログインを使い、拡張機能が Scratch に直接送ります。ログイン情報は tonewarp のサーバーに渡りません。',
     'account.demo': 'デモです。架空のアカウント demo_user で試せます。何を送っても誰にも届きません。', 'account.get': '拡張機能を使う', 'account.get.text': 'tonewarp connect を入れると、このブラウザーの Scratch のログインをそのまま使えます。', 'account.get.link': '入れ方',
     'account.old': '拡張機能を新しくしてください', 'account.old.text': '入っている tonewarp connect は古い版で、もう使えません。新しい版に入れ替えてください。',
@@ -53,7 +53,7 @@ export default {
 
     'about.lede': 'Scratch の作品を TurboTurboWarp で動かす、非公式のサイトです。', 'about.rights': 'Scratch 財団と Scratch チームは関わっていません。作品とコメントの権利は、それぞれの作者にあります。',
     'about.recs': 'おすすめ', 'about.recs.text': '遊んだ時間、「好き」と「お気に入り」、選んだジャンルをもとに、この端末の中で順番を決めています。履歴はサーバーに送りません。ただし、候補を探すときに、よく遊ぶタグや作者の名前で検索します。', 'about.recs.link': '履歴を見る',
-    'about.connect': 'Scratch のログインを使う', 'about.connect.text': 'コメント、好き、お気に入り、フォローは、拡張機能 tonewarp connect が、このブラウザーから Scratch に直接送ります。あなたのアカウントの操作として、Scratch にもそのまま表示されます。Scratch のコミュニティ・ガイドラインを守って使ってください。',
+    'about.connect': 'Scratch のログインを使う', 'about.connect.text': 'コメント、好き、お気に入り、フォロー、自分の作品の文の編集は、拡張機能 tonewarp connect が、このブラウザーから Scratch に直接送ります。あなたのアカウントの操作として、Scratch にもそのまま表示されます。Scratch のコミュニティ・ガイドラインを守って使ってください。',
     'about.connect.why': 'ブラウザーは、Scratch のログインを別のサイトに使わせません。そのため、この拡張機能が必要です。初めて使うときに、使うものと使い道を示して、使ってよいかを聞きます。', 'about.connect.here': 'このブラウザーには拡張機能が入っています。',
     'about.step1': '{repo}をダウンロードし、{code} を実行します。', 'about.repo': 'リポジトリ', 'about.step2': 'Chrome か Edge で {code} を開き、「デベロッパー モード」をオンにします。', 'about.step3': '「パッケージ化されていない拡張機能を読み込む」で {code} を選びます。', 'about.step4': 'このページを読み込み直し、右上の「ログイン」を押します。',
     'about.privacy': 'ログイン情報は tonewarp のサーバーに渡りません。くわしくは{link}にあります。',

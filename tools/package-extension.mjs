@@ -1,4 +1,4 @@
-// Chrome ウェブストアに出す ZIP を作る: npm run package:extension
+// 配るための ZIP を作る: npm run package:extension。Chrome ウェブストアに出せる形でもある
 // 操作を頼めるサイトの URL は package.json の package:extension に1か所だけ書いてある
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,6 +36,5 @@ if (process.argv[1] === import.meta.filename) {
     try {
         const {origin, version, file} = pack(process.argv[2], path.join(root, 'extension/package'));
         console.log(`${origin} 専用の ${version} を作りました: ${path.relative(root, file)}`);
-        if (fs.readFileSync(path.join(root, 'public/privacy.html'), 'utf8').includes('公開前に記入')) console.warn('注意: public/privacy.html の連絡先がまだ仮のままです。出す前に書き換えてください。');
     } catch (e) { console.error(e.code === 'ERR_INVALID_URL' ? 'URL が正しくありません' : e.message); process.exitCode = 1; }
 }

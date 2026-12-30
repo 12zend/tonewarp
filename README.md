@@ -1,6 +1,6 @@
 # tonewarp
 
-Scratch に共有された作品を探し、[TurboTurboWarp](https://github.com/TurboTurbowarp/1) で動かし、好みに合う次の1本を見つけるサイトです。あなたの Scratch アカウントで、コメント・好き・お気に入り・フォローも送れます。
+Scratch に共有された作品を探し、[TurboTurboWarp](https://github.com/TurboTurbowarp/1) で動かし、好みに合う次の1本を見つけるサイトです。あなたの Scratch アカウントで、コメント・好き・お気に入り・フォローを送り、自分の作品の「使い方」と「メモとクレジット」も直せます。画面は日本語と英語、明るい配色と暗い配色に対応しています。
 
 Scratch 財団や Scratch チームとは関係のない、非公式のサイトです。
 
@@ -28,16 +28,16 @@ npm run build:extension -- https://tonewarp.example    # 公開した場所用
 
 できた `extension/dist` を、Chrome か Edge の `chrome://extensions` →「デベロッパー モード」→「パッケージ化されていない拡張機能を読み込む」で選びます。画面の「ログイン」を押すと、初めてのときは拡張機能が、使うものと使い道を示して同意を求めます。1度ログインすると、次からは自動でログインします。やめるときは、拡張機能のアイコンから「接続をやめる」を選びます。
 
-コメント・好き・お気に入り・フォローは、拡張機能がこのブラウザーから Scratch に直接送ります。**ログイン情報はサーバーに渡りません。** サーバーにはアカウントの口がなく、公開情報を読む通信しか受け付けません。
+コメント・好き・お気に入り・フォローと、自分の作品の文の編集は、拡張機能がこのブラウザーから Scratch に直接送ります。**ログイン情報はサーバーに渡りません。** サーバーにはアカウントの口がなく、公開情報を読む通信しか受け付けません。
 
 - 拡張機能ができる操作は、`extension/background.js` の `READS` と `WRITES` にあるものだけです。値を検査し、URL は拡張機能の中で組み立てます
 - 頼めるのは、組み立てたときに決めた1つの場所だけです。ページに返すのは、名前と結果だけです
 - 送る操作は、利用者がそのページを押したときだけ受け付けます。1分に20回、コメントは10分に20回で止めます
 - 扱う情報の全体は `public/privacy.html` にあります
 
-拡張機能 0.2.0 までの版は、ログイン情報をサーバーに渡す作りだったので、もう動きません。新しい版に入れ替えてください。
+拡張機能 0.2.0 までの版は、ログイン情報をサーバーに渡す作りだったので、もう動きません。0.3.0 では、プロフィールへのコメントと作品の文の編集ができません。新しい版に入れ替えてください。
 
-Chrome ウェブストアに出すための ZIP は `npm run package:extension` で作れます。手順は [extension/store](extension/store/README.md) にあります。
+人に渡すための ZIP は `npm run package:extension` で作れます。
 
 ## Cloudflare Pages で公開する
 
@@ -83,9 +83,12 @@ Node のサーバーと比べて弱くなること:
 | `server/` | Scratch の公開情報の中継。決めた宛先の読み取りだけを通し、応答を覚え、聞きすぎを防ぐ。npm の依存なし。`main.js` と `static.js` 以外は Cloudflare でも動く |
 | `functions/` | Cloudflare Pages での入口 |
 | `public/js/` | 画面。組み立てのいらない ES モジュール |
+| `public/js/text/` | 画面の文。日本語と英語。足りない鍵があるとテストが落ちる |
+| `public/js/boot.js` | 描く前に、配色と言語を決める |
 | `public/_headers` | Pages が画面のファイルに付けるヘッダー。`npm run headers` で作り直す |
 | `public/js/recommend.js` | おすすめの計算 (通信も画面も触らない) |
 | `public/sw.js` | 公開の API と作品の素材を覚える Service Worker |
+| `public/vendor/lucide/` | 太陽と月のアイコン ([Lucide](https://lucide.dev)、ISC) のライセンス |
 | `public/vendor/ttw/` | 同梱した TurboTurboWarp と、SVG・フォントの部品。`npm run vendor` で取り込み直す |
 | `extension/` | Scratch のログインで操作を送る拡張機能 |
 | `tools/mock-scratch.mjs` | デモとテストで使う偽の Scratch |
@@ -100,7 +103,7 @@ Node のサーバーと比べて弱くなること:
 
 - Scratch 2 より前の形式の作品は動かせません。画面から Scratch の公式プレイヤーに切り替えられます
 - クラウド変数は保存も共有もされません。音楽・翻訳・カメラなどのブロックは、簡単な代わりで動くか、動きません
-- プロフィールへのコメント、メッセージの通知、作品の編集と投稿はありません
+- メッセージの通知、作品の中身の編集と投稿、題名や共有の変更はありません
 
 ## テスト
 

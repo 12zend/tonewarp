@@ -277,7 +277,8 @@ main { flex: 1; width: 100%; }
 #toast { position: fixed; z-index: 40; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); padding: 9px 20px; border: 1px solid var(--hairline); border-radius: 24px; background: var(--paper); box-shadow: var(--shadow); font-size: 14px; line-height: 1.5; font-weight: 500; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
 #toast.on { opacity: 1; visibility: visible; }
 
-/* 読みもの */
+/* 読みもの。プライバシーポリシーは2つの言語が1つのファイルにあり、boot.js が決めたほうだけを見せる */
+:root[data-lang=ja] [data-in=en], :root[data-lang=en] [data-in=ja] { display: none; }
 .prose-page { max-width: calc(680px + var(--side) * 2); gap: 16px; padding-top: 64px; }
 .prose-page .lede { margin-bottom: 8px; }
 .prose-page h2 { margin-top: 40px; font-size: 28px; line-height: 1.35; font-weight: 600; scroll-margin-top: 80px; }
