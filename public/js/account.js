@@ -7,7 +7,7 @@ import {config} from './config.js';
 import {h, icon, toast} from './dom.js';
 import {store} from './store.js';
 
-let user = null;
+let user = null, passwordLogin = false;
 const listeners = new Set();
 export const account = {
     get user () { return user; },
@@ -32,7 +32,8 @@ const viaExtension = () => new Promise((ok, ng) => {
 });
 
 export const startAccount = async () => {
-    const {user: u} = await get('/me').catch(() => ({user: null}));
+    const me = await get('/me').catch(() => ({user: null})), u = me.user;
+    passwordLogin = !!me.passwordLogin;
     set(u);
     // 前につないだことがあるなら、黙ってつなぎ直す
     if (!u && store.autoConnect() && hasExtension()) await viaExtension().then(set, () => {});
@@ -63,7 +64,7 @@ export const openDialog = why => new Promise(finish => {
             h('p', null, h('a', {href: '/about#connect'}, '入れ方を見る')));
     const name = h('input', {name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: 30}), password = h('input', {name: 'password', type: 'password', autocomplete: 'current-password', required: true, maxlength: 200});
     const send = h('button', {class: 'btn wide'}, 'ログイン');
-    const form = config.passwordLogin && h('form', {class: 'way', onsubmit: e => { e.preventDefault(); attempt(send, async () => { const {user: u} = await post('/login', {username: name.value.trim(), password: password.value}); password.value = ''; return u; }); }},
+    const form = passwordLogin && h('form', {class: 'way', onsubmit: e => { e.preventDefault(); attempt(send, async () => { const {user: u} = await post('/login', {username: name.value.trim(), password: password.value}); password.value = ''; return u; }); }},
         h('h3', null, 'ユーザー名とパスワード'),
         h('p', null, config.demo ? 'デモです。本物のパスワードは入れないでください。demo_user / demo-password で試せます。' : 'パスワードはこのサーバーを通って Scratch に届きます。保存はしません。'),
         h('label', null, 'Scratch のユーザー名', name), h('label', null, 'パスワード', password), send);

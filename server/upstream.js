@@ -21,12 +21,20 @@ export const credentials = s => ({
 });
 
 export class Upstream {
-    /** @param {{hosts: Record<string, string>, userAgent: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number}} opt */
-    constructor ({hosts, userAgent, fetch: f = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), now = Date.now}) {
-        Object.assign(this, {hosts, userAgent, fetch: f, sleep, now});
+    /** @param {{hosts: Record<string, string>, userAgent: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number, until?: object, shared?: object | null, later?: (p: Promise<any>) => void}} opt */
+    constructor ({hosts, userAgent, fetch: f = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), now = Date.now, until = {}, shared = null, later = () => {}}) {
+        Object.assign(this, {hosts, userAgent, fetch: f, sleep, now, shared, later});
         this.gates = Object.fromEntries(Object.keys(hosts).map(k => [k, new Gate(PARALLEL)]));
         /** ホスト → この時刻まで聞かない */
-        this.until = {};
+        this.until = until;
+        /** ほかの実行環境が「混んでいる」と言われていないかを、もう確かめたホスト */
+        this.asked = new Map();
+    }
+    /** この時刻まで聞かない、を分け合っている場所から読む。1つのリクエストで1回だけ */
+    cooling (host) {
+        if (!this.shared) return null;
+        if (!this.asked.has(host)) this.asked.set(host, this.shared.get(`cool:${host}`).then(e => { this.until[host] = Math.max(this.until[host] || 0, Number(e?.value) || 0); }));
+        return this.asked.get(host);
     }
     /**
      * @param {string} host config.hosts の名前
@@ -46,13 +54,16 @@ export class Upstream {
         };
         // 書き込みは、届いたか分からないまま送り直すと二重になるので、やり直さない
         const tries = method === 'GET' ? 3 : 1;
+        // fetch は、何かの持ち物として呼ぶと Cloudflare では動かない
+        const {fetch: send} = this;
+        await this.cooling(host);
         for (let i = 1; ; i++) {
             const wait = (this.until[host] || 0) - this.now();
             if (wait > 0) throw busy(wait);
             let res, body;
             try {
                 [res, body] = await this.gates[host].run(async () => {
-                    const r = await this.fetch(url, {...init, signal: AbortSignal.timeout(TIMEOUT)});
+                    const r = await send(url, {...init, signal: AbortSignal.timeout(TIMEOUT)});
                     return [r, await read(r)];
                 });
             } catch (e) {
@@ -63,10 +74,11 @@ export class Upstream {
             if (res.status === 429) {
                 const ms = Math.min(120, Number(res.headers.get('retry-after')) || COOL / 1000) * 1000;
                 this.until[host] = this.now() + ms;
-                throw busy(ms);
+                if (this.shared) this.later(this.shared.put(`cool:${host}`, String(this.until[host]), this.now(), ms));
+                throw Object.assign(busy(ms), {seen: 429});
             }
             if (res.status >= 500 || (res.status >= 300 && res.status < 400)) {
-                if (i >= tries || res.status < 500) throw down();
+                if (i >= tries || res.status < 500) throw Object.assign(down(), {seen: res.status});
                 await this.sleep(300 * 2 ** i * (0.7 + Math.random() * 0.6));
                 continue;
             }

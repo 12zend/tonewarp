@@ -29,8 +29,8 @@ export const routes = ({cache, up, sessions, config, now}) => {
     const pick = (q, name, list) => (list.includes(q.get(name)) ? q.get(name) : list[0]);
     const text = (q, name) => (q.get(name) || '').normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 100);
     const enc = encodeURIComponent;
-    /** 公開情報を、整えた後の JSON 文字列で覚える */
-    const keep = (key, fresh, stale, path, make) => cache.get(key, {fresh, stale}, async () => JSON.stringify(make(await up.get('api', path))));
+    /** 公開情報を、整えた後の JSON 文字列で覚える。share: Cloudflare の実行環境どうしで分け合う */
+    const keep = (key, fresh, stale, path, make, share = true) => cache.get(key, {fresh, stale}, async () => JSON.stringify(make(await up.get('api', path))), {share});
     const page = (list, from) => ({items: list.items, next: list.raw >= PAGE ? from + PAGE : null});
     /** 1ページ分。続きがあるかは、整える前の件数で決める */
     const pageOf = (make, from) => raw => page({items: make(raw), raw: Array.isArray(raw) ? raw.length : 0}, from);
@@ -69,7 +69,7 @@ export const routes = ({cache, up, sessions, config, now}) => {
 
     const comments = (kind, base) => async ({args, query}) => {
         const from = offset(query), b = await base(args.id);
-        return keep(`c:${kind}:${args.id}:${args.cid || ''}:${from}`, 15e3, 5 * MIN, `${b}/comments${args.cid ? `/${args.cid}/replies` : ''}?limit=${PAGE}&offset=${from}`, pageOf(shape.comments, from));
+        return keep(`c:${kind}:${args.id}:${args.cid || ''}:${from}`, 15e3, config.edge ? 0 : 5 * MIN, `${b}/comments${args.cid ? `/${args.cid}/replies` : ''}?limit=${PAGE}&offset=${from}`, pageOf(shape.comments, from), false);
     };
     const projectBase = async id => {
         const p = await projectOf(id);
@@ -139,7 +139,7 @@ export const routes = ({cache, up, sessions, config, now}) => {
         ['GET', at('/studios/:id/comments/:cid/replies'), comments('studio', async id => `/studios/${id}`), {keep: 0}],
 
         // --- アカウント ---
-        ['GET', at('/me'), ({session}) => ({user: session ? publicUser(session) : null})],
+        ['GET', at('/me'), ({session}) => ({user: session ? publicUser(session) : null, passwordLogin: config.passwordLogin})],
         // 拡張機能から受け取る。scratchsessionsid の持ち主は必ず Scratch に確かめる
         ['POST', at('/session'), r => {
             if (!validSessionId(r.body.sessionId)) throw new HttpError(400, 'session', 'Scratch のログイン情報を読めませんでした。');
@@ -162,7 +162,7 @@ export const routes = ({cache, up, sessions, config, now}) => {
             return {items: shape.cards(body), next: null};
         }, {login: true}],
         // フォロー中の人の名前。公開情報だが、数ページかかるので最大200人まで
-        ['GET', at('/me/following'), ({session}) => cache.get(`f:${session.name.toLowerCase()}`, {fresh: 10 * MIN, stale: 6 * HOUR}, async () => {
+        ['GET', at('/me/following'), ({session}) => cache.get(`f:${session.name.toLowerCase()}`, config.edge ? {fresh: MIN, stale: 0} : {fresh: 10 * MIN, stale: 6 * HOUR}, async () => {
             const names = [];
             for (let from = 0; from < 200; from += 40) {
                 const list = await up.get('api', `/users/${session.name}/following?limit=40&offset=${from}`);
@@ -184,6 +184,18 @@ export const routes = ({cache, up, sessions, config, now}) => {
         ['DELETE', at('/users/:name/follow'), follow('remove'), {login: true, body: false}],
         ['POST', at('/projects/:id/comments'), send('project'), {login: true}],
         ['POST', at('/studios/:id/comments'), send('studio'), {login: true}],
+        // 置いたサーバーから Scratch に届くか。読むだけで、覚えたものは使わない
+        ['GET', at('/check'), async () => {
+            const probe = async (name, host, path, good) => {
+                try { const {status, body} = await up.call(host, path); return {name, status, ok: status === 200 && !!good(body), body}; } catch (e) { if (!(e instanceof HttpError)) throw e; return {name, status: e.seen || 0, ok: false}; }
+            };
+            const [list, site] = await Promise.all([
+                probe('一覧と検索 (api.scratch.mit.edu)', 'api', '/explore/projects?limit=1&offset=0&language=ja&mode=popular&q=*', b => b?.[0]?.id),
+                probe('ログインの確認 (scratch.mit.edu)', 'site', '/session/', b => b && typeof b === 'object')
+            ]);
+            const id = list.ok ? shape.card(list.body[0])?.id : null, one = id && await probe('作品の情報 (api.scratch.mit.edu)', 'api', `/projects/${id}`, b => b?.project_token);
+            return {project: one?.ok ? id : null, items: [list, one, site].filter(Boolean).map(({name, status, ok}) => ({name, status, ok}))};
+        }, {limit: 'check'}],
         ['GET', at('/health'), () => ({ok: true, at: new Date(now()).toISOString()})]
     ];
 };

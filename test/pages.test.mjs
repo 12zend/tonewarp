@@ -144,6 +144,14 @@ test('履歴: 並ぶ / すべて消す', async () => {
     b.button('記録をすべて消す').click();
     assert.ok(b.text().includes('まだ何も遊んでいません')); assert.equal(store.records().length, 0);
 });
+test('接続の確認のページ', async () => {
+    go('/check');
+    await b.until(() => b.text().includes('Scratch につながっています。'));
+    assert.deepEqual(b.$$('.checks strong').map(x => x.textContent), Array(5).fill('OK'));
+    site.mock.state.fail.push({path: '/session/', status: 403, times: 1});
+    b.button('もう一度確かめる').click();
+    await b.until(() => b.text().includes('Scratch がこのサーバーからの通信を断っています (403)'));
+});
 test('知らないページ / このサイトについて / ログアウト', async () => {
     go('/about'); assert.ok(b.text().includes('GPL-3.0'));
     go('/nothing'); assert.ok(b.text().includes('このページはありません'));

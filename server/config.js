@@ -1,5 +1,4 @@
-// 環境変数 → 設定
-import {randomBytes} from 'node:crypto';
+// 環境変数 → 設定。Node と Cloudflare Pages の両方で使う
 
 const url = (s, name) => {
     const u = new URL(s);
@@ -16,15 +15,21 @@ export const SCRATCH = {
     images: 'https://cdn2.scratch.mit.edu'
 };
 
-export const readConfig = (env = {}) => {
+/** @param {{edge?: boolean}} [opt] edge: Cloudflare Pages で動かすとき。設定が足りなければ、代わりを作らずに断る */
+export const readConfig = (env = {}, {edge = false} = {}) => {
     const port = Number(env.PORT || 8787);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT が正しくありません');
     let secret = env.SESSION_SECRET || '', temporary = false;
-    if (!secret) { secret = randomBytes(32).toString('base64url'); temporary = true; }
+    if (!secret) {
+        // 実行環境がいくつもある場所で適当な鍵を作ると、ログインが切れたり切れなかったりする
+        if (edge) throw new Error('環境変数 SESSION_SECRET が設定されていません。32文字以上のランダムな文字列を入れて、もう一度デプロイしてください');
+        secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join(''); temporary = true;
+    }
     if (secret.length < 32) throw new Error('SESSION_SECRET は32文字以上にしてください');
-    const origin = env.PUBLIC_ORIGIN ? url(env.PUBLIC_ORIGIN, 'PUBLIC_ORIGIN') : null;
+    // Cloudflare では、届いた URL がそのままこのサイトの場所。プレビューや独自ドメインでも動くように、設定では決めない
+    const origin = !edge && env.PUBLIC_ORIGIN ? url(env.PUBLIC_ORIGIN, 'PUBLIC_ORIGIN') : null;
     return {
-        port, host: env.HOST || '127.0.0.1', origin, secure: !!origin?.startsWith('https:'), secret, temporary,
+        port, host: env.HOST || '127.0.0.1', origin, secure: !!origin?.startsWith('https:'), secret, temporary, edge,
         passwordLogin: env.PASSWORD_LOGIN === '1',
         trustProxy: env.TRUST_PROXY === '1',
         demo: env.TONEWARP_DEMO === '1',

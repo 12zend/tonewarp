@@ -63,7 +63,7 @@ test('Scratch が 500 なら読み直し、429 なら待つ時間を伝えて、
     assert.equal(t.mock.state.calls.length, n, '待っている間は聞かない');
     // 覚えているものは出せる
     assert.equal((await t.call('GET', '/projects/1010')).status, 200);
-    t.server.app.ctx.up.until = {};
+    for (const k of Object.keys(t.server.app.ctx.up.until)) delete t.server.app.ctx.up.until[k];
 });
 test('ログイン: Cookie は暗号化され、スクリプトから読めない', async () => {
     const r = await login();
@@ -154,7 +154,7 @@ test('画面のファイル: ページ・守りのヘッダー・見せないも
     const r = await fetch(`${t.base}/projects/1001`);
     assert.equal(r.status, 200);
     const html = await r.text(), csp = r.headers.get('content-security-policy');
-    assert.ok(!html.includes('%CONFIG%') && html.includes(t.fake));
+    assert.ok(html.includes(t.fake) && !html.includes('https://projects.scratch.mit.edu'), '設定を書き換えて配る');
     assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/); assert.match(csp, /frame-ancestors 'none'/);
     for (const p of ['/../package.json', '/%2e%2e/package.json', '/..%2fserver/main.js', '/.env', '/nothing.js', '/%00', '/%']) assert.equal((await fetch(t.base + p)).status, 404, p);
     const js = await fetch(`${t.base}/js/main.js`, {headers: {'accept-encoding': 'gzip'}});
@@ -191,13 +191,13 @@ test('Limiter と Gate', async () => {
     await Promise.all(Array.from({length: 9}, () => g.run(async () => { most = Math.max(most, ++busy); await new Promise(r => setTimeout(r, 1)); busy--; })));
     assert.deepEqual([most, g.busy], [2, 0]);
 });
-test('Sessions: 書き換え・別の鍵・期限切れは読めない', () => {
+test('Sessions: 書き換え・別の鍵・期限切れは読めない', async () => {
     let now = 1e12;
-    const a = new Sessions({secret: 'a'.repeat(32), now: () => now}), b = new Sessions({secret: 'b'.repeat(32), secure: true, now: () => now}), s = a.seal({id: 'i', token: 't', name: 'n', uid: 1});
-    assert.equal(a.open(s).name, 'n'); assert.equal(b.open(s), null);
-    assert.equal(a.open(s.slice(0, -2) + (s.endsWith('AA') ? 'BB' : 'AA')), null); assert.equal(a.open(''), null);
-    now += 15 * 864e5; assert.equal(a.open(s), null);
-    assert.match(b.save({}), /^__Host-tonewarp=.*; Secure$/);
+    const a = new Sessions({secret: 'a'.repeat(32), now: () => now}), b = new Sessions({secret: 'b'.repeat(32), secure: true, now: () => now}), s = await a.seal({id: 'i', token: 't', name: 'n', uid: 1});
+    assert.equal((await a.open(s)).name, 'n'); assert.equal(await b.open(s), null);
+    assert.equal(await a.open((s[0] === 'A' ? 'B' : 'A') + s.slice(1)), null); assert.equal(await a.open(''), null);
+    now += 15 * 864e5; assert.equal(await a.open(s), null);
+    assert.match(await b.save({}), /^__Host-tonewarp=.*; Secure$/);
     assert.ok(validSessionId('".eJxVj8FOwzAQRP8l:1abcDE:abc_DEF-123"') && !validSessionId('a; b=c') && !validSessionId(null));
 });
 test('タグの取り出し', () => assert.deepEqual(tagsOf('#Game ＃ゲーム #3d #100 a#b', '#game #プラット-フォーマー'), ['game', 'ゲーム', '3d', 'b', 'プラット-フォーマー']));

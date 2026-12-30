@@ -7,10 +7,11 @@ import {inside} from './richtext.js';
 import {home} from './pages/home.js';
 import {explore, search, studio, user} from './pages/lists.js';
 import {about, history as past} from './pages/more.js';
+import {check} from './pages/check.js';
 import {project} from './pages/project.js';
 
 const ROUTES = [
-    [/^\/$/, home], [/^\/explore$/, explore], [/^\/search$/, search], [/^\/history$/, past], [/^\/about$/, about],
+    [/^\/$/, home], [/^\/explore$/, explore], [/^\/search$/, search], [/^\/history$/, past], [/^\/about$/, about], [/^\/check$/, check],
     [/^\/projects\/(\d+)$/, project], [/^\/users\/([\w-]+)$/, user], [/^\/studios\/(\d+)$/, studio]
 ];
 const main = document.getElementById('main');

@@ -11,7 +11,7 @@ const TYPES = {
     '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8'
 };
 /** 画面側で場所を分ける URL。どれも index.html を返す */
-const PAGES = /^\/(|explore|search|history|about|projects\/\d+|users\/[\w-]+|studios\/\d+)\/?$/;
+const PAGES = /^\/(|explore|search|history|about|projects\/\d+|users\/[\w-]+|check|studios\/\d+)\/?$/;
 
 export const securityHeaders = ({hosts, secure}) => {
     const scratch = [...new Set([hosts.images, hosts.site, hosts.assets, hosts.api])], cdn = hosts.images === 'https://cdn2.scratch.mit.edu' ? ['https://*.scratch.mit.edu'] : [];
@@ -35,7 +35,7 @@ export const createStatic = (root, config) => {
     /** 中身・ETag・圧縮したもの。ファイルが変わったら作り直す */
     const known = new Map();
     const secure = securityHeaders(config);
-    const settings = JSON.stringify({projects: config.hosts.projects, assets: config.hosts.assets, scratch: config.hosts.site, passwordLogin: config.passwordLogin, demo: config.demo}).replace(/</g, '\\u003c');
+    const settings = JSON.stringify({projects: config.hosts.projects, assets: config.hosts.assets, scratch: config.hosts.site, demo: config.demo}).replace(/</g, '\\u003c');
 
     const load = async file => {
         const stat = await fs.stat(file).catch(() => null);
@@ -43,7 +43,7 @@ export const createStatic = (root, config) => {
         const hit = known.get(file);
         if (hit?.time === stat.mtimeMs && hit.size === stat.size) return hit;
         let data = await fs.readFile(file);
-        if (path.basename(file) === 'index.html') data = Buffer.from(data.toString('utf8').replace('"%CONFIG%"', () => settings));
+        if (path.basename(file) === 'index.html') data = Buffer.from(data.toString('utf8').replace(/(<script type="application\/json" id="config">)[^<]*/, (_, tag) => tag + settings));
         const e = {time: stat.mtimeMs, size: stat.size, data, etag: `"${createHash('sha1').update(data).digest('base64url')}"`, small: {}};
         known.set(file, e);
         return e;

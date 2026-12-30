@@ -1,0 +1,9 @@
+# 自動生成 (npm run headers)。直接書き換えないこと
+/*
+  content-security-policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://cdn2.scratch.mit.edu https://scratch.mit.edu https://assets.scratch.mit.edu https://api.scratch.mit.edu https://*.scratch.mit.edu; connect-src 'self' https://projects.scratch.mit.edu https://assets.scratch.mit.edu; frame-src 'self' https://scratch.mit.edu
+  x-content-type-options: nosniff
+  referrer-policy: strict-origin-when-cross-origin
+  x-frame-options: DENY
+  cross-origin-opener-policy: same-origin
+  permissions-policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+  strict-transport-security: max-age=31536000
