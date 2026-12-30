@@ -357,7 +357,8 @@ code { padding: 2px 6px; border-radius: 4px; background: var(--ash); font: 14px/
   .lead + .index:not(:empty) { margin-top: 28px; }
   .index { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .index .card, .stack .card { grid-template-columns: 128px minmax(0, 1fr); gap: 14px; }
-  .people { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 8px; } .brief > :nth-child(n+9) { display: none; }
+  /* 名前が見分けられるように2列にし、長い名前は折り返す */
+  .people { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; } .human { line-height: 1.35; border-radius: var(--card); } .human span:last-child { white-space: normal; overflow-wrap: anywhere; } .brief > :nth-child(n+9) { display: none; }
   .about, .split { grid-template-columns: minmax(0, 1fr); }
   .split .thumb { order: -1; }
   .project { gap: 24px; padding-top: 0; }
