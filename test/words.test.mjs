@@ -47,7 +47,7 @@ test('言語: コードが使う鍵はすべてあり、使わない鍵は残っ
     for (const k of Object.keys(ja)) assert.ok(text.includes(`'${k}'`) || made.test(k), `使っていない鍵: ${k}`);
     // 点の入った、文の鍵の形をしたもの
     const first = new Set(Object.keys(ja).filter(k => k.includes('.')).map(k => k.split('.')[0]));
-    for (const s of all) if (/^[a-z]+(\.[\w]+)+$/i.test(s) && first.has(s.split('.')[0])) assert.ok(s in ja, `無い鍵: ${s}`);
+    for (const s of all) if (/^[a-z]+(\.[\w]+)+$/i.test(s) && first.has(s.split('.')[0]) && s !== 'project.json') assert.ok(s in ja, `無い鍵: ${s}`);
     for (const f of code()) for (const [, k] of read(f).matchAll(/\b(?:t|parts)\('([^']+)'/g)) assert.ok(k in ja, `${f}: ${k}`);
 });
 test('言語: サーバーと拡張機能が返す失敗には、どれにも文がある', async () => {
