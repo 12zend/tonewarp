@@ -146,7 +146,7 @@ const start = async () => {
             if (id) { api = made; draw(); busy = true; try { await open(id, !!hidden); } finally { busy = false; } } else api = made;
             show(); draw();
         } catch (e) {
-            console.error(e);
+            console.error(e);document.title = String(e?.stack || JSON.stringify(e)).slice(0, 900);
             api = null; draw();
             if (e.code === 'login') show(failed(e, null), button(t('login'), () => openDialog(t('editor.login'))));
             else show(failed(new Error(e.code === 'gpu' ? t('editor.no.gpu') : e.status === 404 ? t('api.missing') : e.message || t('editor.broken')), () => location.reload()));
