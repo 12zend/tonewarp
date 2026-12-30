@@ -1,25 +1,5 @@
-// 既定の色 (red) を、tonewarp の白と黒に置き換える。明るいほうと暗いほうで値が変わるものは、CSS の変数で分ける (tonewarp.css)
-const guiColors = {
-    'motion-primary': 'var(--tone-ink)',
-    'motion-primary-transparent': 'var(--tone-veil)',
-    'motion-tertiary': 'var(--tone-ink)',
-
-    'looks-secondary': 'var(--tone-ink)',
-    'looks-transparent': 'var(--tone-ring)',
-    'looks-light-transparent': 'var(--tone-wash)',
-    'looks-secondary-dark': 'var(--tone-press)',
-
-    'extensions-primary': 'var(--tone-ink)',
-    'extensions-tertiary': 'var(--tone-press)',
-    'extensions-transparent': 'var(--tone-ring)',
-    'extensions-light': 'var(--tone-wash)',
-
-    'drop-highlight': 'var(--tone-mid)',
-
-    'menu-bar-background': 'var(--tone-bar)',
-    'menu-bar-foreground': '#ffffff',
-    'ui-modal-header-background': 'var(--tone-bar)'
-};
+// 既定の色 (red)。画面の色は、明暗ごとに tone.js で決めるので、ここでは何も変えない
+const guiColors = {};
 
 const blockColors = {
     checkboxActiveBackground: '#666666',

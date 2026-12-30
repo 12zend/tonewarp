@@ -1,5 +1,9 @@
 // 明暗は tonewarp に合わせる。<html data-theme> は /js/boot.js が付け、切り替えにもついていく。エディタの側では覚えない
-import {ACCENT_RED, BLOCKS_THREE, GUI_DARK, GUI_LIGHT, Theme} from '.';
+import {ACCENT_RED, BLOCKS_THREE, GUI_DARK, GUI_LIGHT, GUI_MAP, Theme} from '.';
+import {dark, light} from './tone';
+
+Object.assign(GUI_MAP[GUI_LIGHT].guiColors, light);
+Object.assign(GUI_MAP[GUI_DARK].guiColors, dark);
 
 const root = document.documentElement;
 /** @returns {Theme} detected theme */

@@ -17,7 +17,7 @@ node tools/build-editor.mjs ../scratch-gui
 | --- | --- |
 | `webpack.config.js` | 元の設定から、要る分だけを組み立てる |
 | `overlay/playground/tonewarp.jsx` | 入口。外側のページ (`public/js/editor.js`) に、作品を開く・今の中身を渡すなどの口を渡す |
-| `overlay/playground/tonewarp.css`、`overlay/lib/themes/` | 配色を tonewarp の白と黒に合わせ、明暗の切り替えについていく |
+| `overlay/playground/tonewarp.css`、`overlay/lib/themes/` | 配色を tonewarp の白と黒に合わせ、明暗の切り替えについていく。色の値は `lib/themes/tone.js` |
 | `overlay/lib/detect-locale.js` | 言語を tonewarp に合わせる |
 | `overlay/containers/extension-library.jsx` | 公式の Scratch にもある拡張機能だけを出す |
 | `overlay/compiler/compile.js` | 文字列からプログラムを作る方式を止める。CSP で `unsafe-eval` を許さないため |
