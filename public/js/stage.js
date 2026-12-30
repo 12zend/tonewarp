@@ -20,6 +20,22 @@ const ttw = () => engine ||= (async () => {
     return {Player, Monitors, unsupported, module};
 })().catch(e => { engine = null; throw e; });
 
+/** 描画に要る WebGL2 が使えるか。画面の無い環境や、GPU の機能を切ったブラウザーでは使えない */
+const canDraw = () => {
+    try {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+        return !!gl;
+    } catch { return false; }
+};
+/** 失敗した段階 → 画面に出す言葉。報告を読んだだけで、どこで止まったかが分かるようにする */
+const reason = (step, e) => {
+    if (step === 'draw') return 'このブラウザーでは WebGL2 が使えないため、作品を表示できません。設定で「ハードウェア アクセラレーション」をオンにすると動くことがあります。';
+    if (e.status === 404 || e.status === 403) return 'この作品は動かせません。非公開か、削除されたのかもしれません。';
+    const detail = e.status ? `HTTP ${e.status}` : String(e.message || e.name || '').slice(0, 120);
+    return `${{engine: '実行環境を読み込めませんでした。', data: '作品のデータを取得できませんでした。', build: '作品を組み立てられませんでした。'}[step]}${detail ? ` (${detail})` : ''}`;
+};
+
 /** 動きに関わる注意書き */
 export const caveats = (project, unsupported) => {
     const out = [], bad = unsupported(project);
@@ -76,7 +92,7 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
             closePlayer();
             wrap.replaceChildren(h('iframe', {class: 'official', src: `${config.scratch}/projects/${card.id}/embed`, title: `${card.title} (Scratch 公式プレイヤー)`, allow: 'autoplay; fullscreen', allowfullscreen: true}));
             el.classList.add('is-official');
-            extra.replaceChildren(h('p', {class: 'fine'}, 'Scratch の公式プレイヤーで表示しています。'));
+            extra.replaceChildren(h('p', {class: 'fine'}, 'Scratch の公式プレイヤーで表示しています。表示されないときは、', h('a', {href: `${config.scratch}/projects/${card.id}`, target: '_blank', rel: 'noopener'}, 'Scratch で開いて'), 'ください。'));
         };
         return h('button', {class: primary ? 'btn' : 'link', onclick: show}, text);
     };
@@ -139,9 +155,13 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
     };
 
     const open = async () => {
+        let step = 'draw';
         try {
-            const [rt, {files, project}] = await Promise.all([runtime(), load(card.id, {signal: stop.signal, progress: (n, all) => { note.textContent = all ? `素材を読み込み中 ${n} / ${all}` : '準備中'; bar.firstChild.style.transform = `scaleX(${all ? n / all : 0})`; }})]);
+            if (!canDraw()) throw new Error('WebGL2 が使えない');
+            const at = (name, job) => job.catch(e => { step = name; throw e; });
+            const [rt, {files, project}] = await Promise.all([at('engine', runtime()), at('data', load(card.id, {signal: stop.signal, progress: (n, all) => { note.textContent = all ? `素材を読み込み中 ${n} / ${all}` : '準備中'; bar.firstChild.style.transform = `scaleX(${all ? n / all : 0})`; }}))]);
             if (gone) return;
+            step = 'build';
             note.textContent = '組み立て中';
             const cv = h('canvas');
             const p = await rt.Player.load(rt.module, files, cv, {rehearse: REHEARSE, ask: q => {
@@ -177,7 +197,7 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
             if (gone || e.name === 'AbortError') return;
             if (!(e instanceof Unsupported)) console.error(e);
             closePlayer(); bar.hidden = true;
-            note.replaceChildren(h('p', null, e instanceof Unsupported ? `${e.message} TurboTurboWarp ではまだ動かせません。` : e.status === 404 || e.status === 403 ? 'この作品は動かせません。非公開か、削除されたのかもしれません。' : '作品を読み込めませんでした。'), official('公式プレイヤーで開く', true));
+            note.replaceChildren(h('p', null, e instanceof Unsupported ? `${e.message} TurboTurboWarp ではまだ動かせません。` : reason(step, e)), official('公式プレイヤーで開く', true));
         }
     };
 

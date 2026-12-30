@@ -23,6 +23,9 @@ export const browse = async (site, at = '/') => {
     for (const k of ['innerWidth', 'innerHeight', 'scrollY', 'devicePixelRatio']) Object.defineProperty(globalThis, k, {get: () => w[k], configurable: true});
     set('window', globalThis); set('confirm', () => true);
     w.Element.prototype.scrollIntoView = () => {};
+    // 描画はしないので、WebGL2 はあることにだけする
+    const gpu = {on: true};
+    w.HTMLCanvasElement.prototype.getContext = kind => (kind === 'webgl2' && gpu.on ? {getExtension: () => null} : null);
     const real = globalThis.fetch;
     const seen = [];
     set('fetch', async (url, opt = {}) => {
@@ -40,5 +43,5 @@ export const browse = async (site, at = '/') => {
     };
     const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
     const button = text => $$('button').find(b => (b.textContent.trim() || b.getAttribute('aria-label')) === text || b.getAttribute('aria-label') === text);
-    return {window, until, $, $$, button, seen, text: () => $('#main').textContent, close: () => window.happyDOM.abort()};
+    return {window, until, $, $$, button, seen, gpu, text: () => $('#main').textContent, close: () => window.happyDOM.abort()};
 };

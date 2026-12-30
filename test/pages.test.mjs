@@ -83,6 +83,21 @@ test('作品: 古い形式と、一部だけ対応の作品には公式プレイ
     go('/projects/999999');
     await b.until(() => b.text().includes('見つかりませんでした'));
 });
+test('作品: 動かせなかったとき、どこで止まったかを言う', async () => {
+    b.gpu.on = false;
+    go('/projects/1010');
+    await b.until(() => b.$('.stage-note')?.textContent.includes('WebGL2 が使えない'));
+    assert.ok(b.button('公式プレイヤーで開く'));
+    b.gpu.on = true;
+    site.mock.state.fail.push({path: '/1013', status: 400, times: 1});
+    go('/projects/1013');
+    await b.until(() => b.$('.stage-note')?.textContent.includes('作品のデータを取得できませんでした。 (HTTP 400)'));
+    const load = Player.load;
+    Player.load = async () => { throw new Error('試しの失敗'); };
+    go('/projects/1016');
+    await b.until(() => b.$('.stage-note')?.textContent.includes('作品を組み立てられませんでした。 (試しの失敗)'));
+    Player.load = load;
+});
 test('コメント: 読む / 絵文字とリンク / 返信を開く', async () => {
     go('/projects/1005');
     await b.until(() => b.$$('.comment').length === 3);
