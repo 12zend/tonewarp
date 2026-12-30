@@ -1,5 +1,5 @@
 // 再生画面。TurboTurboWarp を載せる
-import {h, icon} from './dom.js';
+import {h} from './dom.js';
 import {config} from './config.js';
 import {loadProject, Unsupported} from './load.js';
 
@@ -39,19 +39,19 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
     const layer = h('div', {class: 'layer'}), note = h('div', {class: 'stage-note', role: 'status'}, '準備中');
     const bar = h('div', {class: 'stage-progress', 'aria-hidden': 'true'}, h('i'));
     const reply = h('input', {type: 'text', autocomplete: 'off', 'aria-label': '答え'}), question = h('label');
-    const ask = h('form', {class: 'ask', hidden: true}, question, reply, h('button', {'aria-label': '答える'}, icon('up')));
-    const big = h('button', {class: 'big-flag', hidden: true, 'aria-label': `${card.title} を始める`}, h('span', null, icon('flag')));
+    const ask = h('form', {class: 'ask', hidden: true}, question, reply, h('button', {class: 'btn'}, '答える'));
+    const big = h('button', {class: 'start', hidden: true, disabled: true}, h('span', {class: 'btn go'}, '始める'));
     const stage = h('div', {class: 'stage', tabindex: '-1'}, layer, note, bar, ask, big);
-    const go = h('button', {class: 'btn go', disabled: true}, icon('flag'), h('span', null, '始める')), halt = h('button', {class: 'btn', disabled: true, 'aria-label': '止める'}, icon('stop'));
-    const full = h('button', {class: 'btn', disabled: true, 'aria-label': '全画面'}, icon('full')), info = h('span', {class: 'meter'});
-    const pads = h('div', {class: 'pads'}, ...[['left arrow', 'left', '左'], ['up arrow', 'up', '上'], ['down arrow', 'down', '下'], ['right arrow', 'right', '右']].map(([k, i, label]) => h('button', {'data-key': k, 'aria-label': `${label}キー`}, icon(i))), h('button', {'data-key': 'space', class: 'wide'}, 'スペース'));
+    const go = h('button', {class: 'btn', disabled: true}, '最初から'), halt = h('button', {class: 'btn', disabled: true}, '止める');
+    const full = h('button', {class: 'btn', disabled: true}, '全画面'), info = h('span', {class: 'meter'});
+    const pads = h('div', {class: 'pads'}, ...[['left arrow', '←', '左'], ['up arrow', '↑', '上'], ['down arrow', '↓', '下'], ['right arrow', '→', '右']].map(([k, mark, label]) => h('button', {'data-key': k, 'aria-label': `${label}キー`}, mark)), h('button', {'data-key': 'space', class: 'wide'}, 'スペース'));
     const extra = h('div', {class: 'stage-extra'});
     const wrap = h('div', {class: 'stage-wrap'}, stage), el = h('section', {class: 'player', 'aria-label': '再生画面'}, wrap, h('div', {class: 'stage-bar'}, go, halt, full, info), pads, extra);
 
     // --- 大きさ ---
     const layout = () => {
         const [W, H] = size, big = document.fullscreenElement === wrap;
-        const width = big ? innerWidth : el.clientWidth || 480, height = big ? innerHeight : Math.max(220, innerHeight - 190);
+        const width = big ? innerWidth : el.clientWidth || 480, height = big ? innerHeight : Math.max(220, innerHeight - 156);
         const k = Math.max(0.1, Math.min(width / W, height / H));
         stage.style.width = `${W * k}px`; stage.style.height = `${H * k}px`;
         layer.style.width = `${W}px`; layer.style.height = `${H}px`; layer.style.transform = `scale(${k})`;
@@ -76,9 +76,9 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
             closePlayer();
             wrap.replaceChildren(h('iframe', {class: 'official', src: `${config.scratch}/projects/${card.id}/embed`, title: `${card.title} (Scratch 公式プレイヤー)`, allow: 'autoplay; fullscreen', allowfullscreen: true}));
             el.classList.add('is-official');
-            extra.replaceChildren(h('p', {class: 'fine'}, 'Scratch の公式プレイヤーで表示しています。速さは Scratch と同じです。'));
+            extra.replaceChildren(h('p', {class: 'fine'}, 'Scratch の公式プレイヤーで表示しています。'));
         };
-        return h('button', {class: primary ? 'btn go' : 'link', onclick: show}, text);
+        return h('button', {class: primary ? 'btn' : 'link', onclick: show}, text);
     };
 
     // --- 操作 ---
@@ -88,7 +88,6 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
         big.hidden = true; running = true;
         if (!since) since = performance.now();
         player.greenFlag(); focus(); onstart();
-        go.lastChild.textContent = 'やり直す';
     };
     go.addEventListener('click', start); big.addEventListener('click', start);
     halt.addEventListener('click', () => { player?.stop(); tick(); running = false; since = 0; });
@@ -158,7 +157,7 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
             note.textContent = ''; bar.hidden = true;
             monitors = new rt.Monitors(layer, p);
             layout(); monitors.update();
-            go.disabled = halt.disabled = full.disabled = false; big.hidden = false;
+            go.disabled = halt.disabled = full.disabled = big.disabled = false; big.hidden = false;
             const made = `組み立て ${(p.core.times.codegen + p.core.times.engine).toFixed(0)} ms`;
             info.textContent = made;
             let n = 0, busy = 0, from = performance.now();

@@ -26,7 +26,7 @@ npm run build:extension                                # 手元 (http://localhos
 npm run build:extension -- https://tonewarp.example    # 公開した場所用
 ```
 
-できた `extension/dist` を、Chrome か Edge の `chrome://extensions` →「デベロッパー モード」→「パッケージ化されていない拡張機能を読み込む」で選びます。あとは画面の「つなぐ」を押すだけです。1度つなぐと、次からは自動でつながります。
+できた `extension/dist` を、Chrome か Edge の `chrome://extensions` →「デベロッパー モード」→「パッケージ化されていない拡張機能を読み込む」で選びます。あとは画面の「ログイン」を押すだけです。1度ログインすると、次からは自動でログインします。
 
 - 拡張機能は、組み立てたときに決めた1つの場所にしかログイン情報を渡しません。ページのスクリプトにも見せません
 - サーバーは、受け取ったログイン情報が誰のものかを Scratch に確かめ、暗号化して HttpOnly の Cookie に入れます。サーバーには残しません

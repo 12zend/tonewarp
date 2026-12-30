@@ -15,7 +15,7 @@ test('よく遊んだタグの作品が上に来て、理由が付く。違う�
     const p = makeProfile({records: [played(card(1, ['pen'])), played(card(2, ['pen']))], now: NOW}), out = rank(pool, p, {now: NOW}), t = tagsIn(out);
     assert.ok(t.pen >= 6, JSON.stringify(t));
     assert.ok(Object.keys(t).length >= 2, 'ほかのジャンルも混ざる');
-    assert.ok(out.some(x => x.why.text === '#pen が好きなあなたへ') && out.some(x => x.why.kind === 'wander'));
+    assert.ok(out.some(x => x.why.text === '#pen をよく選ぶため') && out.some(x => x.why.kind === 'wander'));
     assert.equal(new Set(out.map(x => x.card.id)).size, out.length);
 });
 test('すぐ閉じたものより長く遊んだもの、古い記録より新しい記録が効く', () => {

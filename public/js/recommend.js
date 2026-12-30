@@ -122,20 +122,21 @@ export const rank = (found, profile, {count = 48, now = Date.now(), perAuthor = 
     return out.map(e => ({card: e.card, why: reason(e, taste, profile)}));
 };
 
+/** text が空のものは、画面に出さない。あなたの記録と関係のない理由は、言っても選ぶ助けにならない */
 const reason = (e, taste, profile) => {
-    if (e.follow) return {kind: 'follow', text: 'フォロー中の人の作品'};
+    if (e.follow) return {kind: 'follow', text: 'フォロー中'};
     if (e.card.remixOf && profile.seen.has(e.card.remixOf)) return {kind: 'remix', text: '遊んだ作品のリミックス'};
-    if (e.author > 0.25) return {kind: 'author', text: `${e.card.author.name} さんの作品をよく見ているので`};
+    if (e.author > 0.25) return {kind: 'author', text: `${e.card.author.name} の作品をよく遊ぶため`};
     if (!e.wander && e.like > 0.08) {
         let best = '', x = 0;
         for (const [k, v] of e.w) { const y = v * (taste.get(k) || 0); if (k.startsWith('t:') && y > x) { x = y; best = k.slice(2); } }
-        if (best) return {kind: 'tag', text: `#${best} が好きなあなたへ`};
+        if (best) return {kind: 'tag', text: `#${best} をよく選ぶため`};
     }
-    if (isGem(e.card)) return {kind: 'gem', text: '見つけた人は少ないけれど好評'};
-    if (e.wander) return {kind: 'wander', text: 'いつもと違う1本'};
-    if (e.from.has('featured')) return {kind: 'featured', text: 'Scratch の注目作品'};
-    if (e.from.has('trending')) return {kind: 'trending', text: 'いま伸びている'};
-    return {kind: 'popular', text: 'よく遊ばれている'};
+    if (isGem(e.card)) return {kind: 'gem', text: ''};
+    if (e.wander) return {kind: 'wander', text: ''};
+    if (e.from.has('featured')) return {kind: 'featured', text: ''};
+    if (e.from.has('trending')) return {kind: 'trending', text: ''};
+    return {kind: 'popular', text: ''};
 };
 
 /** 1つの作品のとなりに出す「次に遊ぶ」。共通のタグ・作者・リミックスで選ぶ */

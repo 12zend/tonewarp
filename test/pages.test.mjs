@@ -15,9 +15,10 @@ before(async () => {
 after(() => { b.close(); site.close(); });
 
 test('トップ: 記録が無くてもおすすめが出て、ジャンルを選ぶとすぐ変わる', async () => {
-    await b.until(() => b.$$('#foryou .card:not(.is-loading)').length >= 13);
+    await b.until(() => b.$$('#foryou .card:not(.is-loading)').length >= 11);
     const first = b.$$('#foryou h3').map(x => x.textContent);
     assert.ok(b.$$('#foryou .why').every(x => x.textContent));
+    assert.equal(b.$$('#foryou .lead .card').length, 3);
     b.button('ペン').click();
     await b.until(() => b.$$('#foryou .why').some(x => x.textContent.includes('#pen')));
     assert.notDeepEqual(b.$$('#foryou h3').map(x => x.textContent), first);
@@ -35,10 +36,17 @@ test('検索: 言葉で探す / 続き / URL を入れると作品が開く', as
     history.back();
     await b.until(() => location.pathname === '/search' && b.$$('.card h3').length > 24);
 });
+test('検索: トップの大きな入力欄。#タグ はタグの一覧へ', async () => {
+    go('/');
+    assert.equal(document.body.dataset.page, 'home');
+    b.$('.prompt input').value = '#pen'; b.$('.prompt').dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => location.pathname === '/explore' && b.$$('.lead .card h3').length === 3 && b.$$('.index .card h3').length === 21);
+    assert.equal(b.$('h1').textContent, 'ペン');
+});
 test('検索: 見つからないとき', async () => {
     go('/search?q=zzzz-none');
     await b.until(() => b.text().includes('見つかりませんでした'));
-    assert.ok(b.text().includes('@zzzz-none さんのページを開く'));
+    assert.ok(b.text().includes('ユーザー zzzz-none を開く'));
 });
 test('作品: 本物の実行環境で動き、入力が届き、離れると止まる', async () => {
     go('/projects/1001');
@@ -54,7 +62,7 @@ test('作品: 本物の実行環境で動き、入力が届き、離れると止
     const {readState} = await import('../public/vendor/ttw/web/host.js');
     assert.equal(readState(p.core)[1].x, 30);
     assert.equal(store.history()[0].card.id, 1001);
-    assert.ok(b.$('.facts').textContent.includes('使い方') && b.$('.prose a[href^="/explore?tag="]'));
+    assert.ok(b.$('.notes').textContent.includes('使い方') && b.$('.prose a[href^="/explore?tag="]'));
     await b.until(() => b.$$('.next .card:not(.is-loading)').length > 3);
     assert.ok(!b.$$('.next a.cover').some(a => a.pathname === '/projects/1001'));
     go('/');
@@ -133,7 +141,7 @@ test('利用者: フォロー / スタジオ / さがす', async () => {
 });
 test('トップ: 遊んだ後は、続き・フォロー中・好みに合うものが出る。出さないものを選べる', async () => {
     go('/');
-    await b.until(() => b.$$('h2').some(x => x.textContent === 'もう一度遊ぶ') && b.$$('h2').some(x => x.textContent === 'フォロー中の人の新作'));
+    await b.until(() => b.$$('h2').some(x => x.textContent === '最近遊んだ作品') && b.$$('h2').some(x => x.textContent === 'フォロー中の新作'));
     const c = b.$('#foryou .card'), href = c.querySelector('.cover').getAttribute('href');
     c.querySelector('.hide').click();
     assert.ok(!b.$$('#foryou .cover').some(a => a.getAttribute('href') === href));
@@ -141,20 +149,20 @@ test('トップ: 遊んだ後は、続き・フォロー中・好みに合うも
 test('履歴: 並ぶ / すべて消す', async () => {
     go('/history');
     assert.ok(b.$$('.card').length >= 2);
-    b.button('記録をすべて消す').click();
-    assert.ok(b.text().includes('まだ何も遊んでいません')); assert.equal(store.records().length, 0);
+    b.button('履歴を消す').click();
+    assert.ok(b.text().includes('遊んだ作品はまだありません')); assert.equal(store.records().length, 0);
 });
 test('接続の確認のページ', async () => {
     go('/check');
     await b.until(() => b.text().includes('Scratch につながっています。'));
     assert.deepEqual(b.$$('.checks strong').map(x => x.textContent), Array(5).fill('OK'));
     site.mock.state.fail.push({path: '/session/', status: 403, times: 1});
-    b.button('もう一度確かめる').click();
+    b.button('もう一度調べる').click();
     await b.until(() => b.text().includes('Scratch がこのサーバーからの通信を断っています (403)'));
 });
 test('知らないページ / このサイトについて / ログアウト', async () => {
     go('/about'); assert.ok(b.text().includes('GPL-3.0'));
     go('/nothing'); assert.ok(b.text().includes('このページはありません'));
-    b.button('ログアウト').click(); await b.until(() => b.button('つなぐ'));
+    b.button('ログアウト').click(); await b.until(() => b.button('ログイン'));
     assert.equal(site.jar.cookie, '');
 });

@@ -4,7 +4,7 @@
 //   公開の API     6時間以内なら覚えているものをすぐ使い、裏で新しくする
 //   作品の素材     名前が中身のハッシュなので、1度取れば取り直さない
 // アカウントに関わる応答 (Cache-Control が public でないもの) は、決して覚えない
-const VERSION = 'v1', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
+const VERSION = 'v2', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
 const SHELL = ['/', '/style.css', '/icon.svg'];
 const LIMIT = {[API]: 200, [ASSETS]: 3000};
 const OLD = 6 * 36e5;

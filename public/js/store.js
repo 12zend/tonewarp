@@ -1,5 +1,5 @@
 // この端末の中だけに残すもの: 遊んだ記録・好きなジャンル・前回のおすすめ。サーバーには送らない
-const KEY = 'tonewarp:v1', RECS = 'tonewarp:recs';
+const KEY = 'tonewarp:v1', RECS = 'tonewarp:recs2';
 const MAX = 300;
 
 const read = (key, or) => { try { return JSON.parse(localStorage.getItem(key)) ?? or; } catch { return or; } };

@@ -83,7 +83,7 @@ export const createApp = (config, {fetch: f = fetch, now = Date.now, sleep, log 
                 const wait = limits[opt.limit || (write ? 'write' : 'read')].take(ip);
                 if (wait) throw new HttpError(429, 'slow', '操作が速すぎます。少し待ってからもう一度お試しください。', {retryAfter: Math.ceil(wait / 1000)});
                 const session = await ctx.sessions.read(req);
-                if (opt.login && !session) throw new HttpError(401, 'login', 'Scratch のアカウントをつなぐと使えます。');
+                if (opt.login && !session) throw new HttpError(401, 'login', 'ログインすると使えます。');
                 const cookies = [];
                 const data = await run({
                     args: m.groups || {}, query: url.searchParams, session, body: write && opt.body !== false ? await bodyOf(req) : null,

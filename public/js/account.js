@@ -4,7 +4,7 @@
 // ブラウザーの決まりで、ページだけでは scratch.mit.edu のログイン状態を読めないので、1 には拡張機能が要る
 import {get, post, whenSignedOut} from './api.js';
 import {config} from './config.js';
-import {h, icon, toast} from './dom.js';
+import {h, toast} from './dom.js';
 import {store} from './store.js';
 
 let user = null, passwordLogin = false;
@@ -41,7 +41,7 @@ export const startAccount = async () => {
 export const signOut = async () => {
     await post('/logout').catch(() => {});
     store.setAutoConnect(false); set(null);
-    toast('tonewarp からログアウトしました。Scratch のログインはそのままです。');
+    toast('ログアウトしました。Scratch のほうはログインしたままです');
 };
 
 /** つながっていればすぐ、いなければつないでもらってから f を呼ぶ */
@@ -52,25 +52,24 @@ export const openDialog = why => new Promise(finish => {
     let ok = false;
     const attempt = async (button, f) => {
         button.disabled = true; error.textContent = '';
-        try { const u = await f(); ok = true; set(u); toast(`${u.name} さんとしてつながりました。`); dialog.close(); } catch (e) {
+        try { const u = await f(); ok = true; set(u); toast(`${u.name} でログインしました`); dialog.close(); } catch (e) {
             error.replaceChildren(e.message, ...(e.code === 'signedout' ? [' ', h('a', {href: `${config.scratch}/login`, target: '_blank', rel: 'noopener'}, 'Scratch を開く')] : []));
         } finally { button.disabled = false; }
     };
     const extension = hasExtension()
-        ? h('div', {class: 'way'}, h('p', null, 'このブラウザーで Scratch にログインしていれば、そのまま使えます。パスワードの入力は要りません。'),
-            h('button', {class: 'btn go wide', type: 'button', onclick: e => attempt(e.currentTarget, async () => { const u = await viaExtension(); store.setAutoConnect(true); return u; })}, 'Scratch のログインを使う'))
-        : h('div', {class: 'way'}, h('h3', null, 'ブラウザー拡張でつなぐ'),
-            h('p', null, 'ブラウザーは、別のサイトのログイン状態をページに見せません。拡張機能「tonewarp connect」を入れると、このブラウザーの Scratch のログインをそのまま使えます。'),
-            h('p', null, h('a', {href: '/about#connect'}, '入れ方を見る')));
+        ? h('div', {class: 'way'}, h('p', null, 'このブラウザーで Scratch にログインしていれば、パスワードなしで続けられます。'),
+            h('button', {class: 'btn go wide', type: 'button', onclick: e => attempt(e.currentTarget, async () => { const u = await viaExtension(); store.setAutoConnect(true); return u; })}, 'Scratch のログインで続ける'))
+        : h('div', {class: 'way'}, h('h3', null, '拡張機能を使う'),
+            h('p', null, 'tonewarp connect を入れると、このブラウザーの Scratch のログインをそのまま使えます。', h('a', {href: '/about#connect'}, '入れ方')));
     const name = h('input', {name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: 30}), password = h('input', {name: 'password', type: 'password', autocomplete: 'current-password', required: true, maxlength: 200});
-    const send = h('button', {class: 'btn wide'}, 'ログイン');
+    const send = h('button', {class: hasExtension() ? 'btn wide' : 'btn go wide'}, 'ログイン');
     const form = passwordLogin && h('form', {class: 'way', onsubmit: e => { e.preventDefault(); attempt(send, async () => { const {user: u} = await post('/login', {username: name.value.trim(), password: password.value}); password.value = ''; return u; }); }},
         h('h3', null, 'ユーザー名とパスワード'),
         h('p', null, config.demo ? 'デモです。本物のパスワードは入れないでください。demo_user / demo-password で試せます。' : 'パスワードはこのサーバーを通って Scratch に届きます。保存はしません。'),
         h('label', null, 'Scratch のユーザー名', name), h('label', null, 'パスワード', password), send);
     const dialog = h('dialog', {class: 'dialog', 'aria-labelledby': 'account-title'},
-        h('button', {class: 'dialog-close', type: 'button', 'aria-label': '閉じる', onclick: () => dialog.close()}, icon('close')),
-        h('h2', {id: 'account-title'}, 'Scratch のアカウントをつなぐ'), h('p', null, why || 'コメント・好き・お気に入り・フォローが、あなたのアカウントで使えます。'), extension, form, error);
+        h('button', {class: 'ghost dialog-close', type: 'button', onclick: () => dialog.close()}, '閉じる'),
+        h('h2', {id: 'account-title'}, 'Scratch アカウントでログイン'), h('p', null, why || 'コメント、好き、お気に入り、フォローに使います。'), extension, form, error);
     dialog.addEventListener('close', () => { dialog.remove(); finish(ok); });
     dialog.addEventListener('click', e => { if (e.target === dialog || e.target.closest?.('a[href^="/"]')) dialog.close(); });
     document.body.append(dialog);

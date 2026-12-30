@@ -3,7 +3,7 @@ import {account, openDialog, signOut, startAccount} from './account.js';
 import {face} from './cards.js';
 import {config} from './config.js';
 import {h, icon, notice} from './dom.js';
-import {inside} from './richtext.js';
+import {nav, searchBox} from './nav.js';
 import {home} from './pages/home.js';
 import {explore, search, studio, user} from './pages/lists.js';
 import {about, history as past} from './pages/more.js';
@@ -40,15 +40,16 @@ const show = ({key, back = false}) => {
     } else {
         let page = null;
         for (const [re, make] of ROUTES) { const m = re.exec(path); if (m) { page = make({params: m.slice(1), query: new URLSearchParams(location.search)}); break; } }
-        page ||= {title: '見つかりません', el: h('div', {class: 'page'}, notice('このページはありません', null, h('a', {class: 'btn', href: '/'}, 'トップへ')))};
+        page ||= {title: '見つかりません', name: 'missing', el: h('div', {class: 'page'}, notice('このページはありません', null, h('a', {class: 'btn', href: '/'}, 'トップへ戻る')))};
         now = {key, page, y: 0};
         main.replaceChildren(page.el);
         const target = location.hash && document.getElementById(location.hash.slice(1));
         if (target) target.scrollIntoView(); else scrollTo(0, 0);
     }
+    document.body.dataset.page = now.page.name;
     document.title = now.page.title ? `${now.page.title} - tonewarp` : 'tonewarp';
     for (const a of document.querySelectorAll('#top a[data-nav]')) { if (a.pathname === path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-    box.value = path === '/search' ? new URLSearchParams(location.search).get('q') || '' : '';
+    box.value = '';
 };
 export const go = (href, {replace = false} = {}) => {
     const url = new URL(href, location.href), key = replace && history.state?.key ? history.state.key : `${Date.now()}-${++serial}`;
@@ -71,24 +72,26 @@ document.addEventListener('click', e => {
     go(a.href, {replace: a.hasAttribute('data-replace')});
 });
 
-// --- 上の帯 ---
-const box = h('input', {type: 'search', name: 'q', placeholder: '作品を検索、または Scratch の URL', 'aria-label': '作品を検索', autocomplete: 'off', enterkeyhint: 'search', maxlength: 200});
+nav.go = go;
+
+// --- 上の帯と下の帯 ---
+const finder = searchBox({class: 'search', hint: '検索'}), box = finder.querySelector('input');
 const me = h('div', {class: 'me'});
-const drawMe = u => me.replaceChildren(...(u ? [h('details', {class: 'menu'}, h('summary', {'aria-label': `${u.name} のメニュー`}, face(u, 32)), h('div', {class: 'menu-body'}, h('a', {href: `/users/${u.name}`}, u.name), h('button', {onclick: signOut}, icon('out'), 'ログアウト')))] : [h('button', {class: 'btn', onclick: () => openDialog()}, 'つなぐ')]));
+const drawMe = u => me.replaceChildren(u ? h('details', {class: 'menu'}, h('summary', {class: 'ghost', 'aria-label': `${u.name} のメニュー`}, face(u, 24), h('span', null, u.name)), h('div', {class: 'menu-body'}, h('a', {class: 'ghost', href: `/users/${u.name}`}, 'プロフィール'), h('button', {class: 'ghost', onclick: signOut}, 'ログアウト'))) : h('button', {class: 'btn', onclick: () => openDialog()}, 'ログイン'));
 account.onchange(drawMe); drawMe(null);
 document.addEventListener('click', e => { const m = me.querySelector('details[open]'); if (m && (!m.contains(e.target) || e.target.closest('.menu-body'))) m.open = false; });
+document.addEventListener('keydown', e => { const m = e.key === 'Escape' && me.querySelector('details[open]'); if (m) { m.open = false; m.firstChild.focus(); } });
 document.getElementById('top').append(
-    h('a', {class: 'logo', href: '/', 'data-nav': true, 'aria-label': 'tonewarp トップ'}, h('img', {src: '/icon.svg', alt: '', width: 28, height: 28}), h('span', null, 'tonewarp')),
-    h('form', {class: 'search', role: 'search', onsubmit: e => {
-        e.preventDefault();
-        const q = box.value.trim();
-        if (!q) { box.focus(); return; }
-        box.blur();
-        go((/^https?:\/\//i.test(q) && inside(q)) || `/search?q=${encodeURIComponent(q)}`);
-    }}, icon('search'), box),
-    h('nav', {'aria-label': 'メイン'}, h('a', {href: '/explore', 'data-nav': true}, icon('compass'), h('span', null, 'さがす')), h('a', {href: '/history', 'data-nav': true}, icon('clock'), h('span', null, '履歴'))), me);
-document.getElementById('foot').append(h('p', null, 'Scratch 公式のサイトではありません。'), h('nav', {'aria-label': 'フッター'}, h('a', {href: '/about'}, 'tonewarp について'), h('a', {href: config.scratch, target: '_blank', rel: 'noopener'}, 'Scratch')));
-if (config.demo) document.body.prepend(h('p', {class: 'demo'}, 'デモ: 作品と人は架空です。送ったものはどこにも届きません。'));
+    h('a', {class: 'wordmark', href: '/', 'data-nav': true}, 'tonewarp'),
+    h('nav', {'aria-label': 'メイン'}, h('a', {class: 'ghost', href: '/explore', 'data-nav': true}, 'さがす'), h('a', {class: 'ghost', href: '/history', 'data-nav': true}, '履歴')),
+    h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': '検索'}, icon('search')), me));
+const links = (title, list) => h('div', null, h('p', null, title), h('ul', null, list.map(([href, text]) => h('li', null, h('a', /^http/.test(href) ? {href, target: '_blank', rel: 'noopener'} : {href}, text)))));
+document.getElementById('foot').append(h('div', {class: 'foot'},
+    links('作品', [['/explore', '急上昇'], ['/explore?mode=popular', '人気'], ['/explore?mode=recent', '新しい'], ['/history', '履歴']]),
+    links('tonewarp', [['/about', 'tonewarp について'], ['/about#connect', 'ログイン用の拡張機能'], ['/check', '接続の確認'], ['https://github.com/12zend/tonewarp', 'ソースコード']]),
+    links('Scratch', [[config.scratch, 'Scratch'], [`${config.scratch}/community_guidelines`, 'コミュニティ・ガイドライン']]),
+    h('p', {class: 'legal'}, 'tonewarp は Scratch の公式サイトではありません。')));
+if (config.demo) document.body.prepend(h('p', {class: 'demo'}, 'デモ。作品と人は架空で、送信しても誰にも届きません。'));
 
 // --- 始める ---
 const key = history.state?.key || `${Date.now()}-0`;
