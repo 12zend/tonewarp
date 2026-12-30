@@ -2,6 +2,7 @@
 //   lead   左に大きく1つ、右に2つ。一覧の最初に置く
 //   index  2列の見出し。小さな絵と題名を並べる
 import {ago, count, failed, h, notice} from './dom.js';
+import {has, t} from './i18n.js';
 import {prefetch} from './load.js';
 
 export const face = (user, size = 32) => {
@@ -16,18 +17,21 @@ export const thumb = (src, eager = false) => {
     return box;
 };
 
+/** 題名。空の作品もある */
+export const titleOf = x => x.title || t('untitled');
+
 /**
  * @param {object} c 作品
- * @param {{why?: {kind: string, text: string}, onhide?: () => void, eager?: boolean, when?: boolean}} [opt]
+ * @param {{why?: {kind: string, name?: string}, onhide?: () => void, eager?: boolean, when?: boolean}} [opt]
  */
 export const card = (c, {why, onhide, eager, when} = {}) => {
     const el = h('article', {class: 'card'},
         thumb(c.thumb, eager),
         h('div', {class: 'card-body'},
-            h('h3', null, h('a', {class: 'cover', href: `/projects/${c.id}`}, c.title)),
-            h('p', {class: 'meta'}, c.author && h('a', {class: 'by', href: `/users/${c.author.name}`}, c.author.name), c.loves > 0 && h('span', null, `好き ${count(c.loves)}`), when && c.shared && h('span', null, ago(c.shared))),
-            why?.text && h('p', {class: 'why'}, why.text),
-            onhide && h('button', {class: 'link hide', 'aria-label': `${c.title} に興味なし`, onclick: onhide}, '興味なし')));
+            h('h3', null, h('a', {class: 'cover', href: `/projects/${c.id}`}, titleOf(c))),
+            h('p', {class: 'meta'}, c.author && h('a', {class: 'by', href: `/users/${c.author.name}`}, c.author.name), c.loves > 0 && h('span', null, t('love.n', {n: count(c.loves)})), when && c.shared && h('span', null, ago(c.shared))),
+            why && has(`why.${why.kind}`) && h('p', {class: 'why'}, t(`why.${why.kind}`, why)),
+            onhide && h('button', {class: 'link hide', 'aria-label': t('hide.of', {title: titleOf(c)}), onclick: onhide}, t('hide'))));
     // 開きそうになったら、本体を先に取りに行く
     let timer;
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') timer = setTimeout(() => prefetch(c.id), 180); });
@@ -48,7 +52,7 @@ export const index = (items, opt) => h('div', {class: 'index'}, items.map(c => c
  * @param {{render?: (x: object) => Element, empty?: Element, kind?: string, auto?: boolean, lead?: boolean}} [opt]
  *   auto: 下まで来たら続きを勝手に読む。下に別のものがあるページでは、たどり着けなくなるので使わない / lead: 最初の3つを大きく見せる
  */
-export const pager = (load, {render = x => card(x, {when: true}), empty = notice('まだ何もありません'), kind = 'index', auto = false, lead = false} = {}) => {
+export const pager = (load, {render = x => card(x, {when: true}), empty = notice(t('nothing')), kind = 'index', auto = false, lead = false} = {}) => {
     const top = lead && h('div', {class: 'lead'}), list = h('div', {class: kind}), foot = h('div', {class: 'more'}), el = h('div', {class: 'pager'}, top, list, foot), known = new Set();
     let next = 0, busy = false;
     const put = els => { const n = top ? Math.max(0, 3 - top.children.length) : 0; if (n) top.append(...els.slice(0, n)); list.append(...els.slice(n)); };
@@ -56,7 +60,7 @@ export const pager = (load, {render = x => card(x, {when: true}), empty = notice
         if (busy || next === null) return;
         busy = true; seen?.disconnect();
         const first = next === 0 && !known.size, wait = first && kind === 'index' ? skeleton(lead ? 7 : 6) : [];
-        put(wait); foot.replaceChildren(...(first ? [] : [h('p', {class: 'fine', role: 'status'}, '読み込み中')]));
+        put(wait); foot.replaceChildren(...(first ? [] : [h('p', {class: 'fine', role: 'status'}, t('loading'))]));
         try {
             const d = await load(next);
             // ページの間に順番が変わると、同じものがもう一度来る
@@ -64,7 +68,7 @@ export const pager = (load, {render = x => card(x, {when: true}), empty = notice
             for (const w of wait) w.remove();
             put(fresh.map(render));
             next = d.next;
-            foot.replaceChildren(...(next === null ? (known.size ? [] : [empty]) : [h('button', {class: 'btn', onclick: more}, 'もっと見る')]));
+            foot.replaceChildren(...(next === null ? (known.size ? [] : [empty]) : [h('button', {class: 'btn', onclick: more}, t('more'))]));
             if (next !== null) seen?.observe(foot);
         } catch (e) {
             for (const w of wait) w.remove();

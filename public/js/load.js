@@ -53,11 +53,11 @@ export const loadProject = async (id, {signal, progress = () => {}} = {}) => {
     let files;
     if (raw[0] === 0x50 && raw[1] === 0x4b) {
         files = await unzip(raw);
-        if (!files.has('project.json')) throw new Unsupported('Scratch 3 より前の形式の作品です。');
+        if (!files.has('project.json')) throw new Unsupported('Scratch 3 より前の形式');
     } else files = new Map([['project.json', raw]]);
     let project;
-    try { project = JSON.parse(new TextDecoder().decode(files.get('project.json'))); } catch { throw new Unsupported('Scratch 3 より前の形式の作品です。'); }
-    if (!Array.isArray(project?.targets)) throw new Unsupported('Scratch 3 より前の形式の作品です。');
+    try { project = JSON.parse(new TextDecoder().decode(files.get('project.json'))); } catch { throw new Unsupported('Scratch 3 より前の形式'); }
+    if (!Array.isArray(project?.targets)) throw new Unsupported('Scratch 3 より前の形式');
     const names = [...new Set(project.targets.flatMap(t => [...t.costumes, ...t.sounds]).map(a => a.md5ext || `${a.assetId}.${a.dataFormat}`))].filter(n => /^[\w.-]+$/.test(n) && !files.has(n));
     let next = 0, done = 0;
     progress(0, names.length);

@@ -3,12 +3,13 @@ import {account, openDialog, signOut, startAccount} from './account.js';
 import {face} from './cards.js';
 import {config} from './config.js';
 import {h, icon, notice} from './dom.js';
+import {lang, t} from './i18n.js';
 import {nav, searchBox} from './nav.js';
 import {home} from './pages/home.js';
 import {explore, search, studio, user} from './pages/lists.js';
 import {about, history as past} from './pages/more.js';
 import {check} from './pages/check.js';
-import {setTheme, theme} from './prefs.js';
+import {setLang, setTheme, theme} from './prefs.js';
 import {project} from './pages/project.js';
 
 const ROUTES = [
@@ -41,7 +42,7 @@ const show = ({key, back = false}) => {
     } else {
         let page = null;
         for (const [re, make] of ROUTES) { const m = re.exec(path); if (m) { page = make({params: m.slice(1), query: new URLSearchParams(location.search)}); break; } }
-        page ||= {title: '見つかりません', name: 'missing', el: h('div', {class: 'page'}, notice('このページはありません', null, h('a', {class: 'btn', href: '/'}, 'トップへ戻る')))};
+        page ||= {title: t('missing.title'), name: 'missing', el: h('div', {class: 'page'}, notice(t('missing'), null, h('a', {class: 'btn', href: '/'}, t('missing.home'))))};
         now = {key, page, y: 0};
         main.replaceChildren(page.el);
         const target = location.hash && document.getElementById(location.hash.slice(1));
@@ -76,34 +77,37 @@ document.addEventListener('click', e => {
 nav.go = go;
 
 // --- 上の帯と下の帯 ---
-const finder = searchBox({class: 'search', hint: '検索'}), box = finder.querySelector('input');
+const finder = searchBox({class: 'search', hint: t('search')}), box = finder.querySelector('input');
 const me = h('div', {class: 'me'});
-const drawMe = u => me.replaceChildren(u ? h('details', {class: 'menu'}, h('summary', {class: 'ghost', 'aria-label': `${u.name} のメニュー`}, face(u, 24), h('span', null, u.name)), h('div', {class: 'menu-body'}, h('a', {class: 'ghost', href: `/users/${u.name}`}, 'プロフィール'), h('button', {class: 'ghost', onclick: signOut}, 'ログアウト'))) : h('button', {class: 'btn', onclick: () => openDialog()}, 'ログイン'));
+const drawMe = u => me.replaceChildren(u ? h('details', {class: 'menu'}, h('summary', {class: 'ghost', 'aria-label': t('menu.of', {name: u.name})}, face(u, 24), h('span', null, u.name)), h('div', {class: 'menu-body'}, h('a', {class: 'ghost', href: `/users/${u.name}`}, t('profile')), h('button', {class: 'ghost', onclick: signOut}, t('logout')))) : h('button', {class: 'btn', onclick: () => openDialog()}, t('login')));
 account.onchange(drawMe); drawMe(null);
 /** 1つだけ選ぶボタンの並び */
 const choice = (title, list, now, onpick) => {
     const all = list.map(([v, name]) => h('button', {class: 'ghost', 'aria-pressed': String(v === now), onclick: () => { for (const [i, b] of all.entries()) b.setAttribute('aria-pressed', String(list[i][0] === v)); onpick(v); }}, name));
     return h('div', {role: 'group', 'aria-label': title}, h('p', {class: 'label'}, title), all);
 };
-const look = h('details', {class: 'menu look'}, h('summary', {class: 'ghost', 'aria-label': '表示の設定'}, icon('look'), h('span', null, '表示')),
-    h('div', {class: 'menu-body'}, choice('配色', [['', '端末に合わせる'], ['light', 'ライト'], ['dark', 'ダーク']], theme(), setTheme)));
+const look = h('details', {class: 'menu look'}, h('summary', {class: 'ghost', 'aria-label': t('look.label')}, icon('look'), h('span', null, t('look'))),
+    h('div', {class: 'menu-body'}, choice(t('theme'), [['', t('theme.auto')], ['light', t('theme.light')], ['dark', t('theme.dark')]], theme(), setTheme),
+        // 言語の名前は、どちらの画面でもその言語で書く
+        choice(t('language'), [['ja', h('span', {lang: 'ja'}, '日本語')], ['en', h('span', {lang: 'en'}, 'English')]], lang, setLang)));
 const menus = () => document.querySelectorAll('#top details[open]');
 // 配色は、見比べながら選べるように開いたままにする
 document.addEventListener('click', e => { for (const m of menus()) if (!m.contains(e.target) || (m !== look && e.target.closest('.menu-body'))) m.open = false; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const m of menus()) { m.open = false; m.firstChild.focus(); } });
 document.getElementById('top').append(
     h('a', {class: 'wordmark', href: '/', 'data-nav': true}, 'tonewarp'),
-    h('nav', {'aria-label': 'メイン'}, h('a', {class: 'ghost', href: '/explore', 'data-nav': true}, 'さがす'), h('a', {class: 'ghost', href: '/history', 'data-nav': true}, '履歴')),
-    h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': '検索'}, icon('search')), look, me));
+    h('nav', {'aria-label': t('main')}, h('a', {class: 'ghost', href: '/explore', 'data-nav': true}, t('explore')), h('a', {class: 'ghost', href: '/history', 'data-nav': true}, t('history'))),
+    h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': t('search')}, icon('search')), look, me));
 const links = (title, list) => h('div', null, h('p', null, title), h('ul', null, list.map(([href, text]) => h('li', null, h('a', /^http/.test(href) ? {href, target: '_blank', rel: 'noopener'} : {href}, text)))));
 document.getElementById('foot').append(h('div', {class: 'foot'},
-    links('作品', [['/explore', '急上昇'], ['/explore?mode=popular', '人気'], ['/explore?mode=recent', '新しい'], ['/history', '履歴']]),
-    links('tonewarp', [['/about', 'tonewarp について'], ['/about#connect', 'ログイン用の拡張機能'], ['/check', '接続の確認'], ['/privacy', 'プライバシーポリシー'], ['https://github.com/12zend/tonewarp', 'ソースコード']]),
-    links('Scratch', [[config.scratch, 'Scratch'], [`${config.scratch}/community_guidelines`, 'コミュニティ・ガイドライン']]),
-    h('p', {class: 'legal'}, 'tonewarp は Scratch の公式サイトではありません。')));
-if (config.demo) document.body.prepend(h('p', {class: 'demo'}, 'デモ。作品と人は架空で、送信しても誰にも届きません。'));
+    links(t('foot.projects'), [['/explore', t('mode.trending')], ['/explore?mode=popular', t('mode.popular')], ['/explore?mode=recent', t('mode.recent')], ['/history', t('history')]]),
+    links('tonewarp', [['/about', t('about')], ['/about#connect', t('foot.connect')], ['/check', t('check')], ['/privacy', t('privacy')], ['https://github.com/12zend/tonewarp', t('foot.source')]]),
+    links('Scratch', [[config.scratch, 'Scratch'], [`${config.scratch}/community_guidelines`, t('foot.guidelines')]]),
+    h('p', {class: 'legal'}, t('foot.legal'))));
+if (config.demo) document.body.prepend(h('p', {class: 'demo'}, t('demo')));
 
 // --- 始める ---
+document.querySelector('.skip').textContent = t('skip');
 const key = history.state?.key || `${Date.now()}-0`;
 history.replaceState({key}, '');
 // 拡張機能の合図は、ページの読み込みの初めに付く

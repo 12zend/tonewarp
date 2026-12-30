@@ -3,46 +3,43 @@ import {hasExtension} from '../account.js';
 import {index, section} from '../cards.js';
 import {config} from '../config.js';
 import {h, notice, toast} from '../dom.js';
+import {parts, t} from '../i18n.js';
 import {store} from '../store.js';
 import {genres} from './home.js';
 
 export const history = () => {
     const list = h('div'), clear = h('button', {class: 'ghost', onclick: () => {
-        if (!confirm('履歴、選んだジャンル、おすすめをこの端末から消します。元に戻せません。')) return;
-        store.clear(); draw(); toast('履歴を消しました');
-    }}, '履歴を消す');
+        if (!confirm(t('history.sure'))) return;
+        store.clear(); draw(); toast(t('history.cleared'));
+    }}, t('history.clear'));
     const taste = h('div');
     const draw = () => {
         const items = store.history();
         clear.hidden = !store.records().length && !store.interests().length;
         taste.replaceChildren(genres(() => { clear.hidden = false; }));
-        list.replaceChildren(items.length ? index(items.map(r => r.card)) : notice('遊んだ作品はまだありません', null, h('a', {class: 'btn', href: '/explore'}, '作品をさがす')));
+        list.replaceChildren(items.length ? index(items.map(r => r.card)) : notice(t('history.none'), null, h('a', {class: 'btn', href: '/explore'}, t('history.find'))));
     };
     draw();
-    return {title: '履歴', name: 'history', onreturn: draw, el: h('div', {class: 'page'},
-        h('header', {class: 'opening'}, h('h1', {class: 'display'}, '履歴'), h('p', {class: 'lede'}, 'この端末にだけ保存され、おすすめを選ぶのに使います。')),
-        section('遊んだ作品', list, {action: clear}), section('おすすめに出したいジャンル', taste))};
+    return {title: t('history'), name: 'history', onreturn: draw, el: h('div', {class: 'page'},
+        h('header', {class: 'opening'}, h('h1', {class: 'display'}, t('history')), h('p', {class: 'lede'}, t('history.lede'))),
+        section(t('history.played'), list, {action: clear}), section(t('home.genres'), taste))};
 };
 
 const REPO = 'https://github.com/12zend/tonewarp';
 const out = (href, text) => h('a', {href, target: '_blank', rel: 'noopener'}, text);
+const uses = [['https://github.com/TurboTurbowarp/1', 'TurboTurboWarp', 'GPL-3.0'], ['https://github.com/TurboWarp/scratch-svg-renderer', 'scratch-svg-renderer', 'MPL-2.0'], ['https://github.com/TurboWarp/scratch-render-fonts', 'scratch-render-fonts', t('about.fonts')], ['https://github.com/TimMcCool/scratchattach', 'scratchattach', t('about.attach')]];
 export const about = () => ({
-    title: 'tonewarp について', name: 'about',
-    el: h('div', {class: 'page prose-page'}, h('h1', {class: 'display'}, 'tonewarp について'),
-        h('p', {class: 'lede'}, 'Scratch の作品を TurboTurboWarp で動かす、非公式のサイトです。'),
-        h('p', null, 'Scratch 財団と Scratch チームは関わっていません。作品とコメントの権利は、それぞれの作者にあります。'),
-        h('h2', null, 'おすすめ'),
-        h('p', null, '遊んだ時間、「好き」と「お気に入り」、選んだジャンルをもとに、この端末の中で順番を決めています。履歴はサーバーに送りません。ただし、候補を探すときに、よく遊ぶタグや作者の名前で検索します。'),
-        h('p', null, h('a', {href: '/history'}, '履歴を見る')),
-        h('h2', {id: 'connect'}, 'Scratch のログインを使う'),
-        h('p', null, 'コメント、好き、お気に入り、フォローは、拡張機能 tonewarp connect が、このブラウザーから Scratch に直接送ります。あなたのアカウントの操作として、Scratch にもそのまま表示されます。Scratch のコミュニティ・ガイドラインを守って使ってください。'),
-        h('p', null, 'ブラウザーは、Scratch のログインを別のサイトに使わせません。そのため、この拡張機能が必要です。', hasExtension() && 'このブラウザーには入っています。', '初めて使うときに、使うものと使い道を示して、使ってよいかを聞きます。'),
-        !hasExtension() && h('ol', null, h('li', null, out(REPO, 'リポジトリ'), 'をダウンロードし、', h('code', null, `npm run build:extension -- ${location.origin}`), ' を実行します。'), h('li', null, 'Chrome か Edge で ', h('code', null, 'chrome://extensions'), ' を開き、「デベロッパー モード」をオンにします。'), h('li', null, '「パッケージ化されていない拡張機能を読み込む」で ', h('code', null, 'extension/dist'), ' を選びます。'), h('li', null, 'このページを読み込み直し、右上の「ログイン」を押します。')),
-        h('p', null, 'ログイン情報は tonewarp のサーバーに渡りません。くわしくは', h('a', {href: '/privacy'}, 'プライバシーポリシー'), 'にあります。'),
-        h('h2', null, '動かない作品'),
-        h('p', null, 'Scratch 2 以前の形式は動きません。クラウド変数は保存されず、音楽、翻訳、カメラなどのブロックは正しく動かないことがあります。そのときは Scratch の公式プレイヤーに切り替えられます。'),
-        h('h2', null, 'ライセンス'),
-        h('p', null, 'tonewarp は GPL-3.0 で公開しています。', out(REPO, 'ソースコード')),
-        h('ul', null, h('li', null, out('https://github.com/TurboTurbowarp/1', 'TurboTurboWarp'), '、GPL-3.0'), h('li', null, out('https://github.com/TurboWarp/scratch-svg-renderer', 'scratch-svg-renderer'), '、MPL-2.0'), h('li', null, out('https://github.com/TurboWarp/scratch-render-fonts', 'scratch-render-fonts'), '、Apache-2.0 と OFL-1.1'), h('li', null, out('https://github.com/TimMcCool/scratchattach', 'scratchattach'), '、MIT。Scratch との通信方法を参考にしました')),
-        config.demo && h('p', {class: 'fine'}, 'これはデモです。作品と人は架空です。'))
+    title: t('about'), name: 'about',
+    el: h('div', {class: 'page prose-page'}, h('h1', {class: 'display'}, t('about')),
+        h('p', {class: 'lede'}, t('about.lede')), h('p', null, t('about.rights')),
+        h('h2', null, t('about.recs')), h('p', null, t('about.recs.text')), h('p', null, h('a', {href: '/history'}, t('about.recs.link'))),
+        h('h2', {id: 'connect'}, t('about.connect')), h('p', null, t('about.connect.text')), h('p', null, t('about.connect.why')), hasExtension() && h('p', null, t('about.connect.here')),
+        !hasExtension() && h('ol', null,
+            h('li', null, parts('about.step1', {repo: out(REPO, t('about.repo')), code: h('code', null, `npm run build:extension -- ${location.origin}`)})), h('li', null, parts('about.step2', {code: h('code', null, 'chrome://extensions')})),
+            h('li', null, parts('about.step3', {code: h('code', null, 'extension/dist')})), h('li', null, t('about.step4'))),
+        h('p', null, parts('about.privacy', {link: h('a', {href: '/privacy'}, t('privacy'))})),
+        h('h2', null, t('about.limits')), h('p', null, t('about.limits.text')),
+        h('h2', null, t('about.license')), h('p', null, parts('about.license.text', {link: out(REPO, t('foot.source'))})),
+        h('ul', null, uses.map(([href, name, license]) => h('li', null, parts('about.uses', {what: out(href, name), license})))),
+        config.demo && h('p', {class: 'fine'}, t('about.demo')))
 });

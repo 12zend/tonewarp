@@ -1,4 +1,6 @@
 // 画面の組み立て。文字は必ずテキストとして入れる (innerHTML は使わない)
+import {lang, t} from './i18n.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
 
 /**
@@ -30,16 +32,16 @@ export const icon = name => {
     return s;
 };
 
-const compact = new Intl.NumberFormat('ja', {notation: 'compact', maximumFractionDigits: 1});
+const compact = new Intl.NumberFormat(lang, {notation: 'compact', maximumFractionDigits: 1});
 export const count = n => compact.format(n || 0);
 
 const UNITS = [['year', 31536e6], ['month', 2592e6], ['week', 6048e5], ['day', 864e5], ['hour', 36e5], ['minute', 6e4]];
-const relative = new Intl.RelativeTimeFormat('ja', {numeric: 'auto'});
+const relative = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'});
 export const ago = (iso, now = Date.now()) => {
     const d = Date.parse(iso) - now;
     if (!Number.isFinite(d)) return '';
     for (const [u, ms] of UNITS) if (Math.abs(d) >= ms) return relative.format(Math.trunc(d / ms), u);
-    return 'たった今';
+    return t('now');
 };
 
 let timer;
@@ -54,4 +56,4 @@ export const toast = text => {
 
 /** 読み込み中・失敗・空の表示。retry を渡すとやり直しのボタンが付く */
 export const notice = (title, body, ...actions) => h('div', {class: 'notice'}, h('p', {class: 'notice-title'}, title), body && h('p', null, body), actions.length > 0 && h('div', {class: 'row'}, actions));
-export const failed = (e, retry) => notice('読み込めませんでした', e?.message || '通信に失敗しました。', retry && h('button', {class: 'btn', onclick: retry}, '読み込み直す'));
+export const failed = (e, retry) => notice(t('failed'), e?.message || t('api.broken'), retry && h('button', {class: 'btn', onclick: retry}, t('retry')));

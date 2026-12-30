@@ -42,7 +42,7 @@ test('札・コメントは、分け合う場所に入れない。送る操作�
     for (const p of ['/projects/1008/token', '/projects/1008/comments', '/projects/1008']) assert.equal((await ask(a, 'GET', p)).status, 200, p);
     const all = JSON.stringify([...box]);
     for (const x of ['token-1008', '最後の面で']) assert.ok(!all.includes(x), x);
-    assert.ok([...box.keys()].every(k => k.startsWith(`${SITE}/__cache/v1/`)) && all.includes('p%3A1008'));
+    assert.ok([...box.keys()].every(k => k.startsWith(`${SITE}/__cache/v2/`)) && all.includes('p%3A1008'));
     assert.equal((await ask(a, 'POST', '/session', {body: {sessionId: 'x'}})).status, 405);
 });
 test('コメント: 15秒より古いものは出さない', async () => {
@@ -58,7 +58,7 @@ test('Scratch に混んでいると言われたら、別の実行環境も聞く
     assert.equal((await ask(a, 'GET', '/users/rokuro3d')).status, 503);
     const n = mock.state.calls.length, y = await ask(b, 'GET', '/users/yukidoke');
     assert.equal(y.data.error, 'busy'); assert.equal(mock.state.calls.length, n);
-    await new Promise(r => setTimeout(r, 1100)); box.delete(`${SITE}/__cache/v1/cool%3Aapi`);
+    await new Promise(r => setTimeout(r, 1100)); box.delete(`${SITE}/__cache/v2/cool%3Aapi`);
     assert.equal((await ask(b, 'GET', '/users/yukidoke')).status, 200);
 });
 test('接続の確認: 断られたら、どこがどう断ったかが分かる', async () => {

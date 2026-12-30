@@ -1,5 +1,6 @@
 // 再生画面。TurboTurboWarp を載せる
 import {h} from './dom.js';
+import {parts, t} from './i18n.js';
 import {config} from './config.js';
 import {loadProject, Unsupported} from './load.js';
 
@@ -30,17 +31,17 @@ const canDraw = () => {
 };
 /** 失敗した段階 → 画面に出す言葉。報告を読んだだけで、どこで止まったかが分かるようにする */
 const reason = (step, e) => {
-    if (step === 'draw') return 'このブラウザーでは WebGL2 が使えないため、作品を表示できません。設定で「ハードウェア アクセラレーション」をオンにすると動くことがあります。';
-    if (e.status === 404 || e.status === 403) return 'この作品は動かせません。非公開か、削除されたのかもしれません。';
+    if (step === 'draw') return t('stage.no.gpu');
+    if (e.status === 404 || e.status === 403) return t('stage.no.project');
     const detail = e.status ? `HTTP ${e.status}` : String(e.message || e.name || '').slice(0, 120);
-    return `${{engine: '実行環境を読み込めませんでした。', data: '作品のデータを取得できませんでした。', build: '作品を組み立てられませんでした。'}[step]}${detail ? ` (${detail})` : ''}`;
+    return `${t({engine: 'stage.no.engine', data: 'stage.no.data', build: 'stage.no.build'}[step])}${detail ? ` (${detail})` : ''}`;
 };
 
 /** 動きに関わる注意書き */
 export const caveats = (project, unsupported) => {
     const out = [], bad = unsupported(project);
-    if (bad.length) out.push('一部のブロック (音楽・翻訳・カメラなど) は、簡単な代わりで動くか、動きません。');
-    if (Object.values(project.targets.find(t => t.isStage)?.variables || {}).some(v => v[2] === true)) out.push('クラウド変数は保存も共有もされません。ランキングやオンライン対戦は動きません。');
+    if (bad.length) out.push(t('stage.partly'));
+    if (Object.values(project.targets.find(t => t.isStage)?.variables || {}).some(v => v[2] === true)) out.push(t('stage.cloud'));
     return out;
 };
 
@@ -52,17 +53,17 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
     const stop = new AbortController(), off = {signal: stop.signal};
     let player = null, canvas = null, monitors = null, raf = 0, size = [480, 360], down = false, running = false, since = 0, gone = false;
 
-    const layer = h('div', {class: 'layer'}), note = h('div', {class: 'stage-note', role: 'status'}, '準備中');
+    const layer = h('div', {class: 'layer'}), note = h('div', {class: 'stage-note', role: 'status'}, t('stage.wait'));
     const bar = h('div', {class: 'stage-progress', 'aria-hidden': 'true'}, h('i'));
-    const reply = h('input', {type: 'text', autocomplete: 'off', 'aria-label': '答え'}), question = h('label');
-    const ask = h('form', {class: 'ask', hidden: true}, question, reply, h('button', {class: 'btn'}, '答える'));
-    const big = h('button', {class: 'start', hidden: true, disabled: true}, h('span', {class: 'btn go'}, '始める'));
+    const reply = h('input', {type: 'text', autocomplete: 'off', 'aria-label': t('stage.answer')}), question = h('label');
+    const ask = h('form', {class: 'ask', hidden: true}, question, reply, h('button', {class: 'btn'}, t('stage.reply')));
+    const big = h('button', {class: 'start', hidden: true, disabled: true}, h('span', {class: 'btn go'}, t('stage.start')));
     const stage = h('div', {class: 'stage', tabindex: '-1'}, layer, note, bar, ask, big);
-    const go = h('button', {class: 'btn', disabled: true}, '最初から'), halt = h('button', {class: 'btn', disabled: true}, '止める');
-    const full = h('button', {class: 'btn', disabled: true}, '全画面'), info = h('span', {class: 'meter'});
-    const pads = h('div', {class: 'pads'}, ...[['left arrow', '←', '左'], ['up arrow', '↑', '上'], ['down arrow', '↓', '下'], ['right arrow', '→', '右']].map(([k, mark, label]) => h('button', {'data-key': k, 'aria-label': `${label}キー`}, mark)), h('button', {'data-key': 'space', class: 'wide'}, 'スペース'));
+    const go = h('button', {class: 'btn', disabled: true}, t('stage.again')), halt = h('button', {class: 'btn', disabled: true}, t('stage.stop'));
+    const full = h('button', {class: 'btn', disabled: true}, t('stage.full')), info = h('span', {class: 'meter'});
+    const pads = h('div', {class: 'pads'}, ...[['left arrow', '←', t('key.left')], ['up arrow', '↑', t('key.up')], ['down arrow', '↓', t('key.down')], ['right arrow', '→', t('key.right')]].map(([k, mark, label]) => h('button', {'data-key': k, 'aria-label': t('stage.key', {key: label})}, mark)), h('button', {'data-key': 'space', class: 'wide'}, t('key.space')));
     const extra = h('div', {class: 'stage-extra'});
-    const wrap = h('div', {class: 'stage-wrap'}, stage), el = h('section', {class: 'player', 'aria-label': '再生画面'}, wrap, h('div', {class: 'stage-bar'}, go, halt, full, info), pads, extra);
+    const wrap = h('div', {class: 'stage-wrap'}, stage), el = h('section', {class: 'player', 'aria-label': t('stage')}, wrap, h('div', {class: 'stage-bar'}, go, halt, full, info), pads, extra);
 
     // --- 大きさ ---
     const layout = () => {
@@ -90,9 +91,9 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
         const show = () => {
             tick(); running = false; since = 0;
             closePlayer();
-            wrap.replaceChildren(h('iframe', {class: 'official', src: `${config.scratch}/projects/${card.id}/embed`, title: `${card.title} (Scratch 公式プレイヤー)`, allow: 'autoplay; fullscreen', allowfullscreen: true}));
+            wrap.replaceChildren(h('iframe', {class: 'official', src: `${config.scratch}/projects/${card.id}/embed`, title: t('stage.official.title', {title: card.title || t('untitled')}), allow: 'autoplay; fullscreen', allowfullscreen: true}));
             el.classList.add('is-official');
-            extra.replaceChildren(h('p', {class: 'fine'}, 'Scratch の公式プレイヤーで表示しています。表示されないときは、', h('a', {href: `${config.scratch}/projects/${card.id}`, target: '_blank', rel: 'noopener'}, 'Scratch で開いて'), 'ください。'));
+            extra.replaceChildren(h('p', {class: 'fine'}, parts('stage.official.on', {link: h('a', {href: `${config.scratch}/projects/${card.id}`, target: '_blank', rel: 'noopener'}, t('stage.official.link'))})));
         };
         return h('button', {class: primary ? 'btn' : 'link', onclick: show}, text);
     };
@@ -157,12 +158,12 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
     const open = async () => {
         let step = 'draw';
         try {
-            if (!canDraw()) throw new Error('WebGL2 が使えない');
+            if (!canDraw()) throw new Error('WebGL2');
             const at = (name, job) => job.catch(e => { step = name; throw e; });
-            const [rt, {files, project}] = await Promise.all([at('engine', runtime()), at('data', load(card.id, {signal: stop.signal, progress: (n, all) => { note.textContent = all ? `素材を読み込み中 ${n} / ${all}` : '準備中'; bar.firstChild.style.transform = `scaleX(${all ? n / all : 0})`; }}))]);
+            const [rt, {files, project}] = await Promise.all([at('engine', runtime()), at('data', load(card.id, {signal: stop.signal, progress: (n, all) => { note.textContent = all ? t('stage.assets', {n, all}) : t('stage.wait'); bar.firstChild.style.transform = `scaleX(${all ? n / all : 0})`; }}))]);
             if (gone) return;
             step = 'build';
-            note.textContent = '組み立て中';
+            note.textContent = t('stage.build');
             const cv = h('canvas');
             const p = await rt.Player.load(rt.module, files, cv, {rehearse: REHEARSE, ask: q => {
                 const was = !ask.hidden;
@@ -178,26 +179,26 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
             monitors = new rt.Monitors(layer, p);
             layout(); monitors.update();
             go.disabled = halt.disabled = full.disabled = big.disabled = false; big.hidden = false;
-            const made = `組み立て ${(p.core.times.codegen + p.core.times.engine).toFixed(0)} ms`;
+            const made = t('stage.built', {ms: (p.core.times.codegen + p.core.times.engine).toFixed(0)});
             info.textContent = made;
             let n = 0, busy = 0, from = performance.now();
             p.onstep = () => {
                 n++; busy += p.pacer.cost;
                 const now = performance.now();
                 if (now - from < 1000) return;
-                info.textContent = `${Math.round(n * 1000 / (now - from))} fps ・ 1フレーム ${(busy / n).toFixed(1)} ms ・ ${made}`;
+                info.textContent = t('stage.meter', {fps: Math.round(n * 1000 / (now - from)), ms: (busy / n).toFixed(1), built: made});
                 n = 0; busy = 0; from = now;
             };
             const show = () => { if (player !== p) return; raf = requestAnimationFrame(show); monitors.update(); };
             raf = requestAnimationFrame(show);
             p.play();
             const notes = caveats(project, rt.unsupported);
-            if (notes.length) extra.replaceChildren(h('p', {class: 'fine'}, notes.join(' '), ' ', official('公式プレイヤーで開く')));
+            if (notes.length) extra.replaceChildren(h('p', {class: 'fine'}, notes.join(' '), ' ', official(t('stage.official'))));
         } catch (e) {
             if (gone || e.name === 'AbortError') return;
             if (!(e instanceof Unsupported)) console.error(e);
             closePlayer(); bar.hidden = true;
-            note.replaceChildren(h('p', null, e instanceof Unsupported ? `${e.message} TurboTurboWarp ではまだ動かせません。` : reason(step, e)), official('公式プレイヤーで開く', true));
+            note.replaceChildren(h('p', null, e instanceof Unsupported ? t('stage.no.old') : reason(step, e)), official(t('stage.official'), true));
         }
     };
 

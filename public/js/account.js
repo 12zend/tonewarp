@@ -1,6 +1,7 @@
 // Scratch のアカウントの状態と、アカウントを使う操作。送るのは拡張機能 (scratch.js)。サーバーは関わらない
 import {config} from './config.js';
 import {h, toast} from './dom.js';
+import {t} from './i18n.js';
 import {ask, hasExtension, hasOldExtension, whenEnded} from './scratch.js';
 import {makeShapes} from './shape.js';
 import {store} from './store.js';
@@ -47,7 +48,7 @@ export const startAccount = async () => {
 };
 export const signOut = () => {
     store.setAutoConnect(false); set(null);
-    toast('ログアウトしました。Scratch のほうはログインしたままです');
+    toast(t('account.out'));
 };
 whenEnded(() => { store.setAutoConnect(false); set(null); });
 
@@ -61,20 +62,20 @@ export const openDialog = why => new Promise(finish => {
         const button = e.currentTarget;
         button.disabled = true; error.textContent = '';
         try {
-            const u = await connect({onwait: () => { error.textContent = '拡張機能の確認画面を開きました。読んで決めると、ここに戻ります。'; }});
-            ok = true; store.setAutoConnect(true); toast(`${u.name} でログインしました`); dialog.close();
+            const u = await connect({onwait: () => { error.textContent = t('account.asking'); }});
+            ok = true; store.setAutoConnect(true); toast(t('account.done', {name: u.name})); dialog.close();
         } catch (x) {
-            error.replaceChildren(x.message, ...(x.code === 'signedout' ? [' ', h('a', {href: `${config.scratch}/login`, target: '_blank', rel: 'noopener'}, 'Scratch を開く')] : []));
+            error.replaceChildren(x.message, ...(x.code === 'signedout' ? [' ', h('a', {href: `${config.scratch}/login`, target: '_blank', rel: 'noopener'}, t('account.scratch'))] : []));
         } finally { button.disabled = false; }
     };
     const way = hasExtension()
-        ? h('div', {class: 'way'}, h('p', null, config.demo ? 'デモです。架空のアカウント demo_user で試せます。何を送っても誰にも届きません。' : 'このブラウザーの Scratch のログインを使い、拡張機能が Scratch に直接送ります。ログイン情報は tonewarp のサーバーに渡りません。'),
-            h('button', {class: 'btn go wide', type: 'button', onclick: login}, 'Scratch のログインで続ける'))
-        : h('div', {class: 'way'}, h('h3', null, hasOldExtension() ? '拡張機能を新しくしてください' : '拡張機能を使う'),
-            h('p', null, hasOldExtension() ? '入っている tonewarp connect は古い版で、もう使えません。新しい版に入れ替えてください。' : 'tonewarp connect を入れると、このブラウザーの Scratch のログインをそのまま使えます。', h('a', {href: '/about#connect'}, '入れ方')));
+        ? h('div', {class: 'way'}, h('p', null, t(config.demo ? 'account.demo' : 'account.how')),
+            h('button', {class: 'btn go wide', type: 'button', onclick: login}, t('account.go')))
+        : h('div', {class: 'way'}, h('h3', null, t(hasOldExtension() ? 'account.old' : 'account.get')),
+            h('p', null, t(hasOldExtension() ? 'account.old.text' : 'account.get.text'), ' ', h('a', {href: '/about#connect'}, t('account.get.link'))));
     const dialog = h('dialog', {class: 'dialog', 'aria-labelledby': 'account-title'},
-        h('button', {class: 'ghost dialog-close', type: 'button', onclick: () => dialog.close()}, '閉じる'),
-        h('h2', {id: 'account-title'}, 'Scratch アカウントでログイン'), h('p', null, why || 'コメント、好き、お気に入り、フォローに使います。'), way, error);
+        h('button', {class: 'ghost dialog-close', type: 'button', onclick: () => dialog.close()}, t('close')),
+        h('h2', {id: 'account-title'}, t('account.title')), h('p', null, why || t('account.lede')), way, error);
     dialog.addEventListener('close', () => { dialog.remove(); finish(ok); });
     dialog.addEventListener('click', e => { if (e.target === dialog || e.target.closest?.('a[href^="/"]')) dialog.close(); });
     document.body.append(dialog);

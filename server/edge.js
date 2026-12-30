@@ -6,7 +6,7 @@
  * @param {string} origin このサイトの場所。ここの下の、実在しない URL を鍵にする
  */
 export const edgeStore = (cache, origin) => {
-    const url = key => `${origin}/__cache/v1/${encodeURIComponent(key)}`;
+    const url = key => `${origin}/__cache/v2/${encodeURIComponent(key)}`;
     return {
         /** @returns {Promise<{value: string, at: number} | null>} */
         async get (key) {

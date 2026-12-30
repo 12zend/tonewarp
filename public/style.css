@@ -4,6 +4,7 @@
   --obsidian: #000; --graphite: #666; --smoke: #8f8f8f; --paper: #fff; --ash: #f1f1f1; --hairline: #0000001f; --whisper: #0000000a;
   --edge: #0000004d; --press: #262626; --select: #0000001f; --veil: rgb(255 255 255 / .82);
   --pill: 9999px; --card: 6px; --shadow: rgb(0 0 0 / .02) 0 4px 6px 0, rgb(0 0 0 / .05) 0 0 2px 0;
+  --tight: -.02em; --lead: 1.24; --kern: "palt", "calt", "liga";
   --wide: 1200px; --side: 24px; --section: 64px;
   --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "Yu Gothic", Meiryo, sans-serif;
   color-scheme: light;
@@ -15,6 +16,8 @@
 }
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* 欧文だけの画面では、詰めを強く、行を狭くできる */
+:root:lang(en) { --tight: -.03em; --lead: 1.16; --kern: "calt", "liga"; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 80px; }
 body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--paper); color: var(--obsidian); font: 400 17px/1.65 var(--font); font-feature-settings: "calt", "liga"; }
 h1, h2, h3, p, ul, ol { margin: 0; font-size: inherit; font-weight: inherit; }
@@ -32,7 +35,7 @@ main:focus, .stage:focus { outline: none; }
 .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 文字。大きい字の詰めは、日本語では欧文より弱くし、かなは字形に合わせて詰める (palt) */
-.display { font-size: clamp(32px, 2.4vw + 18px, 48px); line-height: 1.24; font-weight: 500; letter-spacing: -.02em; font-feature-settings: "palt", "calt", "liga"; overflow-wrap: anywhere; word-break: auto-phrase; text-wrap: balance; }
+.display { font-size: clamp(32px, 2.4vw + 18px, 48px); line-height: var(--lead); font-weight: 500; letter-spacing: var(--tight); font-feature-settings: var(--kern); overflow-wrap: anywhere; word-break: auto-phrase; text-wrap: balance; }
 .label { font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--graphite); }
 .lede { font-size: 18px; line-height: 1.6; color: var(--graphite); }
 .fine, .notes .prose, .comment-text { font-size: 16px; }
@@ -86,6 +89,7 @@ main:focus, .stage:focus { outline: none; }
 .menu-body .ghost { width: 100%; justify-content: flex-start; }
 .menu-body .label { padding: 6px 14px; }
 .menu-body [role=group] + [role=group] { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.look > summary { padding: 7px 14px; }
 .menu .icon { display: none; }
 .demo, .noscript { padding: 6px var(--side); text-align: center; font-size: 13px; color: var(--graphite); }
 
@@ -137,7 +141,7 @@ main { flex: 1; width: 100%; }
 .lead:empty { display: none; }
 .lead .card { display: flex; flex-direction: column; gap: 12px; }
 .lead .card:first-child { grid-row: span 2; gap: 20px; }
-.lead .card:first-child h3 { font-size: clamp(28px, 1.6vw + 18px, 40px); line-height: 1.28; letter-spacing: -.02em; font-feature-settings: "palt"; word-break: auto-phrase; }
+.lead .card:first-child h3 { font-size: clamp(28px, 1.6vw + 18px, 40px); line-height: 1.28; letter-spacing: var(--tight); font-feature-settings: var(--kern); word-break: auto-phrase; }
 .lead .card:first-child .meta { margin-top: 8px; }
 .lead .card:not(:first-child) .thumb { aspect-ratio: 16 / 9; }
 .lead .card:not(:first-child) h3 { font-size: 20px; line-height: 1.4; letter-spacing: -.01em; }

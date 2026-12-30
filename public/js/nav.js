@@ -1,5 +1,6 @@
 // ページの移動と、検索の入力欄。移動の中身は main.js が入れる
 import {h, icon} from './dom.js';
+import {t} from './i18n.js';
 import {inside} from './richtext.js';
 
 export const nav = {go: () => {}};
@@ -15,10 +16,10 @@ export const destination = text => {
 
 /** @param {{class: string, value?: string, hint: string, send?: boolean}} opt send: 送るボタンを付ける */
 export const searchBox = ({class: name, value = '', hint, send}) => {
-    const box = h('input', {type: 'search', name: 'q', placeholder: hint, 'aria-label': '作品を検索', autocomplete: 'off', enterkeyhint: 'search', maxlength: 200, value});
+    const box = h('input', {type: 'search', name: 'q', placeholder: hint, 'aria-label': t('box.label'), autocomplete: 'off', enterkeyhint: 'search', maxlength: 200, value});
     return h('form', {class: name, role: 'search', onsubmit: e => {
         e.preventDefault();
         const to = destination(box.value);
         if (to) { box.blur(); nav.go(to); } else box.focus();
-    }}, icon('search'), box, send && h('button', {'aria-label': '検索する'}, icon('up')));
+    }}, icon('search'), box, send && h('button', {'aria-label': t('box.go')}, icon('up')));
 };

@@ -11,7 +11,7 @@ const gather = async jobs => {
         return (d.items || [...d.featured, ...d.loved.slice(0, 8)]).map(card => ({card, from}));
     }));
     const found = got.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
-    if (!found.length) throw got.find(r => r.status === 'rejected')?.reason || new Error('候補がありません');
+    if (!found.length) throw got.find(r => r.status === 'rejected')?.reason || new Error('empty');
     return found;
 };
 const profileOf = following => makeProfile({records: store.records(), interests: store.interests(), following});

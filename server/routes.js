@@ -9,6 +9,8 @@ const MIN = 60e3, HOUR = 60 * MIN;
 const ID = '(?<id>[1-9]\\d{0,14})', NAME = '(?<name>[\\w-]{1,30})';
 const at = path => new RegExp(`^/api${path.replace(':id', ID).replace(':name', NAME).replace(':cid', '(?<cid>[1-9]\\d{0,14})')}$`);
 
+/** Scratch の検索と一覧は、頼んだ言語の作品を上に出す */
+const LANGS = ['ja', 'en'];
 const MODES = ['trending', 'popular', 'recent'];
 export const routes = ({cache, up, config, now}) => {
     const shape = makeShapes(config);
@@ -35,25 +37,25 @@ export const routes = ({cache, up, config, now}) => {
     };
     const projectBase = async id => {
         const p = await projectOf(id);
-        if (!p.author) throw new HttpError(404, 'missing', '作者が見つかりませんでした。');
+        if (!p.author) throw new HttpError(404, 'missing', '見つかりませんでした。');
         return `/users/${p.author.name}/projects/${id}`;
     };
     return [
         [at('/search'), ({query}) => {
-            const q = text(query, 'q'), from = offset(query), mode = pick(query, 'mode', ['popular', 'trending']), studio = query.get('type') === 'studios';
+            const q = text(query, 'q'), from = offset(query), mode = pick(query, 'mode', ['popular', 'trending']), lang = pick(query, 'lang', LANGS), studio = query.get('type') === 'studios';
             if (!q) return {items: [], next: null};
-            return keep(`s:${studio}:${mode}:${from}:${q.toLowerCase()}`, 5 * MIN, 6 * HOUR, `/search/${studio ? 'studios' : 'projects'}?limit=${PAGE}&offset=${from}&language=ja&mode=${mode}&q=${enc(q)}`, pageOf(studio ? shape.studios : shape.cards, from));
+            return keep(`s:${lang}:${studio}:${mode}:${from}:${q.toLowerCase()}`, 5 * MIN, 6 * HOUR, `/search/${studio ? 'studios' : 'projects'}?limit=${PAGE}&offset=${from}&language=${lang}&mode=${mode}&q=${enc(q)}`, pageOf(studio ? shape.studios : shape.cards, from));
         }, {keep: 120}],
         [at('/explore'), ({query}) => {
-            const tag = text(query, 'tag') || '*', from = offset(query), mode = pick(query, 'mode', MODES);
-            return keep(`e:${mode}:${from}:${tag.toLowerCase()}`, 5 * MIN, 12 * HOUR, `/explore/projects?limit=${PAGE}&offset=${from}&language=ja&mode=${mode}&q=${enc(tag)}`, pageOf(shape.cards, from));
+            const tag = text(query, 'tag') || '*', from = offset(query), mode = pick(query, 'mode', MODES), lang = pick(query, 'lang', LANGS);
+            return keep(`e:${lang}:${mode}:${from}:${tag.toLowerCase()}`, 5 * MIN, 12 * HOUR, `/explore/projects?limit=${PAGE}&offset=${from}&language=${lang}&mode=${mode}&q=${enc(tag)}`, pageOf(shape.cards, from));
         }, {keep: 180}],
         [at('/featured'), () => keep('featured', 10 * MIN, 24 * HOUR, '/proxy/featured', shape.featured), {keep: 300}],
         [at('/projects/:id'), async ({args}) => projectOf(args.id), {keep: 60}],
         // 作品の中身を取るための札。数分で切れるので覚えさせない
         [at('/projects/:id/token'), async ({args}) => {
             const p = await cache.get(`t:${args.id}`, {fresh: 30e3, stale: 0}, () => up.get('api', `/projects/${args.id}`));
-            if (typeof p.project_token !== 'string') throw new HttpError(404, 'missing', 'この作品は動かせません。非公開かもしれません。');
+            if (typeof p.project_token !== 'string') throw new HttpError(404, 'unplayable', 'この作品は動かせません。非公開かもしれません。');
             return {token: p.project_token, modified: p.history?.modified || null};
         }],
         [at('/projects/:id/remixes'), ({args, query}) => { const from = offset(query); return keep(`r:${args.id}:${from}`, 10 * MIN, 24 * HOUR, `/projects/${args.id}/remixes?limit=${PAGE}&offset=${from}`, pageOf(shape.cards, from)); }, {keep: 300}],
@@ -71,12 +73,12 @@ export const routes = ({cache, up, config, now}) => {
 
         // 置いたサーバーから Scratch に届くか。読むだけで、覚えたものは使わない
         [at('/check'), async () => {
-            const probe = async (name, path, good) => {
-                try { const {status, body} = await up.call('api', path); return {name, status, ok: status === 200 && !!good(body), body}; } catch (e) { if (!(e instanceof HttpError)) throw e; return {name, status: e.seen || 0, ok: false}; }
+            const probe = async (kind, path, good) => {
+                try { const {status, body} = await up.call('api', path); return {kind, status, ok: status === 200 && !!good(body), body}; } catch (e) { if (!(e instanceof HttpError)) throw e; return {kind, status: e.seen || 0, ok: false}; }
             };
-            const list = await probe('一覧と検索 (api.scratch.mit.edu)', '/explore/projects?limit=1&offset=0&language=ja&mode=popular&q=*', b => b?.[0]?.id);
-            const id = list.ok ? shape.card(list.body[0])?.id : null, one = id && await probe('作品の情報 (api.scratch.mit.edu)', `/projects/${id}`, b => b?.project_token);
-            return {project: one?.ok ? id : null, items: [list, one].filter(Boolean).map(({name, status, ok}) => ({name, status, ok}))};
+            const list = await probe('list', '/explore/projects?limit=1&offset=0&language=ja&mode=popular&q=*', b => b?.[0]?.id);
+            const id = list.ok ? shape.card(list.body[0])?.id : null, one = id && await probe('project', `/projects/${id}`, b => b?.project_token);
+            return {project: one?.ok ? id : null, items: [list, one].filter(Boolean).map(({kind, status, ok}) => ({kind, status, ok}))};
         }, {limit: 'check'}],
         [at('/health'), () => ({ok: true, at: new Date(now()).toISOString()})]
     ];

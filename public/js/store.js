@@ -1,5 +1,5 @@
 // この端末の中だけに残すもの: 遊んだ記録・好きなジャンル・前回のおすすめ。サーバーには送らない
-const KEY = 'tonewarp:v1', RECS = 'tonewarp:recs2';
+const KEY = 'tonewarp:v1', RECS = 'tonewarp:recs3';
 const MAX = 300;
 
 const read = (key, or) => { try { return JSON.parse(localStorage.getItem(key)) ?? or; } catch { return or; } };
@@ -13,6 +13,8 @@ const load = () => {
     };
 };
 let state = load();
+// 理由が日本語の文で入っていた頃のもの
+try { localStorage.removeItem('tonewarp:recs2'); } catch { /* 使えない設定 */ }
 const save = () => write(KEY, state);
 // 別のタブで変わったら読み直す
 globalThis.addEventListener?.('storage', e => { if (e.key === KEY || e.key === null) state = load(); });

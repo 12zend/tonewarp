@@ -1,22 +1,9 @@
 // 拡張機能「tonewarp connect」に頼んで、Scratch のアカウントを使う。
 // 拡張機能がこのブラウザーから Scratch に直接送る。ログイン情報はページにもサーバーにも来ない
 import {config} from './config.js';
+import {has, t} from './i18n.js';
 
-const REJECTED = {
-    isEmpty: 'コメントが空です。', isFlood: '続けて送るには早すぎます。30秒ほど待ってください。', isBad: 'Scratch の不適切な言葉の検査に引っかかりました。言い回しを変えてみてください。',
-    hasChatSite: '監視されていないチャットへのリンクは送れません。', isSpam: '同じ内容を何度も送っているため、Scratch に断られました。', isMuted: 'あなたのアカウントは今、Scratch でコメントを止められています。',
-    isUnconstructive: 'Scratch に、相手を傷つけるかもしれないと判断されました。言い回しを変えてみてください。', isDisallowed: 'ここではコメントが閉じられています。', isIPMuted: 'お使いの回線からのコメントが、Scratch で止められています。',
-    isTooLong: 'コメントが長すぎます。', isNotPermitted: 'このアカウントではまだコメントできません。Scratch でメールアドレスを確認してください。'
-};
-const TEXT = {
-    signedout: 'このブラウザーでは Scratch にログインしていません。Scratch でログインしてから、もう一度押してください。', banned: 'このアカウントは Scratch で停止されています。',
-    consent: '拡張機能での確認がまだです。「ログイン」を押してください。', declined: '接続していません。ログイン情報は使っていません。', gesture: '時間がたったので、送っていません。もう一度押してください。',
-    changed: 'Scratch のアカウントが変わっていたので、送っていません。名前を確かめて、もう一度押してください。', limit: '続けて送りすぎです。少し待ってからもう一度お試しください。', self: '自分はフォローできません。',
-    denied: 'Scratch に断られました。このアカウントではできない操作かもしれません。', busy: 'Scratch が混み合っています。少し待ってからもう一度お試しください。', upstream: 'Scratch につながりませんでした。時間をおいてもう一度お試しください。',
-    offline: 'Scratch につながりませんでした。インターネットの接続を確かめてください。', unsure: '返事がなく、Scratch に届いたか分かりません。送り直す前に、ページを読み込み直して確かめてください。',
-    late: '拡張機能から返事がありません。ページを読み込み直してください。'
-};
-const failure = ({code, reason}) => Object.assign(new Error(code === 'rejected' ? REJECTED[reason] || 'Scratch がコメントを受け付けませんでした。' : TEXT[code] || '拡張機能がうまく動きませんでした。ページを読み込み直してください。'), {code, reason});
+const failure = ({code, reason}) => Object.assign(new Error(code === 'rejected' ? t(has(`no.${reason}`) ? `no.${reason}` : 'no.other') : t(has(`ext.${code}`) ? `ext.${code}` : 'ext.broken')), {code, reason});
 
 const version = () => document.documentElement.dataset.tonewarpConnect;
 export const hasExtension = () => config.demo || version() === '2';

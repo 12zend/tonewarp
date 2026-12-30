@@ -27,7 +27,7 @@ export const makeShapes = ({hosts}) => {
         const n = id(p?.id);
         if (!n) return null;
         return {
-            id: n, title: str(p.title, 200) || '無題', author: user(p.author, author), thumb: thumb(n),
+            id: n, title: str(p.title, 200), author: user(p.author, author), thumb: thumb(n),
             views: num(p.stats?.views), loves: num(p.stats?.loves), faves: num(p.stats?.favorites), remixes: num(p.stats?.remixes),
             shared: str(p.history?.shared || p.history?.created, 40) || null, modified: str(p.history?.modified, 40) || null,
             tags: tagsOf(p.title, p.instructions, p.description), remixOf: id(p.remix?.parent)
@@ -42,12 +42,12 @@ export const makeShapes = ({hosts}) => {
 
     const studio = s => {
         const n = id(s?.id);
-        return n && {id: n, title: str(s.title, 200) || '無題のスタジオ', about: str(s.description), thumb: studioThumb(n), followers: num(s.stats?.followers), projects: num(s.stats?.projects), comments: s.comments_allowed !== false, modified: str(s.history?.modified, 40) || null};
+        return n && {id: n, title: str(s.title, 200), about: str(s.description), thumb: studioThumb(n), followers: num(s.stats?.followers), projects: num(s.stats?.projects), comments: s.comments_allowed !== false, modified: str(s.history?.modified, 40) || null};
     };
     const studios = list => (Array.isArray(list) ? list.map(studio).filter(Boolean) : []);
     /** スタジオの中の作品は、普通の一覧と形が違う */
     const studioCards = list => (Array.isArray(list) ? list.map(p => id(p?.id) && {
-        id: id(p.id), title: str(p.title, 200) || '無題', author: p.username ? {id: id(p.creator_id), name: str(p.username, 40), avatar: face(id(p.creator_id)), team: false} : null,
+        id: id(p.id), title: str(p.title, 200), author: p.username ? {id: id(p.creator_id), name: str(p.username, 40), avatar: face(id(p.creator_id)), team: false} : null,
         thumb: thumb(id(p.id)), views: 0, loves: 0, faves: 0, remixes: 0, shared: null, modified: null, tags: tagsOf(p.title), remixOf: null
     }).filter(Boolean) : []);
 
@@ -64,7 +64,7 @@ export const makeShapes = ({hosts}) => {
     /** トップページの各段 */
     const featured = f => {
         const row = list => (Array.isArray(list) ? list.filter(x => x?.type === undefined || x.type === 'project').map(x => id(x?.id) && {
-            id: id(x.id), title: str(x.title, 200) || '無題', author: x.creator ? {id: null, name: str(x.creator, 40), avatar: null, team: false} : null,
+            id: id(x.id), title: str(x.title, 200), author: x.creator ? {id: null, name: str(x.creator, 40), avatar: null, team: false} : null,
             thumb: thumb(id(x.id)), views: 0, loves: num(x.love_count), faves: 0, remixes: num(x.remixers_count), shared: null, modified: null, tags: tagsOf(x.title), remixOf: null
         }).filter(Boolean) : []);
         return {
