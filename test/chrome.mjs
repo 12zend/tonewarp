@@ -8,14 +8,14 @@ import {Window} from 'happy-dom';
 
 /** ページのテストが fetch を差し替える前のもの */
 const net = globalThis.fetch;
-export const ACCESS = ['https://scratch.mit.edu/*', 'https://api.scratch.mit.edu/*'];
+export const ACCESS = ['https://scratch.mit.edu/*', 'https://api.scratch.mit.edu/*', 'https://projects.scratch.mit.edu/*', 'https://assets.scratch.mit.edu/*'];
 export const settle = () => new Promise(r => setTimeout(r, 20));
 
 /**
  * @param {string} dir 組み立てた拡張機能
  * @param {string} fake 偽の Scratch の場所
  */
-export const install = (dir, fake, {site, at = site, cookies = {}, agreed = true, allow = true, stored = agreed ? {agreed: `4 ${site}`} : {}, granted = agreed, page: own} = {}) => {
+export const install = (dir, fake, {site, at = site, cookies = {}, agreed = true, allow = true, stored = agreed ? {agreed: `5 ${site}`} : {}, granted = agreed, page: own} = {}) => {
     const inbox = [], opened = [], sent = [], readCookies = [], heard = {}, short = {}, rules = [];
     const x = {inbox, opened, sent, readCookies, stored, short, cookies, granted, active: true, closed: 0, offline: false};
     const read = f => fs.readFileSync(path.join(dir, f), 'utf8'), words = JSON.parse(read('_locales/ja/messages.json'));
@@ -36,7 +36,7 @@ export const install = (dir, fake, {site, at = site, cookies = {}, agreed = true
         if (made) cookies[made[1]] = made[2];
         return res;
     };
-    vm.runInNewContext(read('background.js'), {URL, AbortSignal, Date, fetch: fetchScratch, chrome: {
+    vm.runInNewContext(read('background.js'), {URL, URLSearchParams, AbortSignal, Date, TextEncoder, crypto, atob, setTimeout, fetch: fetchScratch, chrome: {
         runtime: {id: 'ext', getURL: p => `chrome-extension://ext/${p}`, onMessage: {addListener: f => { heard.background = f; }}}, action: {onClicked: {addListener: f => { x.icon = f; }}}, storage, permissions, tabs,
         declarativeNetRequest: {updateSessionRules: async o => { rules.splice(0, rules.length, ...o.addRules); }},
         cookies: {get: async q => { readCookies.push(q.name); return cookies[q.name] ? {value: cookies[q.name]} : null; }}

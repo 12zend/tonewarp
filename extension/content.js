@@ -3,7 +3,7 @@ const ORIGIN = '__ORIGIN__';
 
 if (location.origin === ORIGIN && window === window.top) {
     // 数字は、ページとのやりとりの版。操作を足したら上げる (scratch.js の SINCE)
-    document.documentElement.dataset.tonewarpConnect = '4';
+    document.documentElement.dataset.tonewarpConnect = '5';
     const say = out => postMessage({source: 'tonewarp-connect', ...out}, ORIGIN);
     /** 確認画面の返事を待っている頼み */
     const waiting = new Map();

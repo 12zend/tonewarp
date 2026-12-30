@@ -3,13 +3,13 @@
     "message": "tonewarp connect"
   },
   "description": {
-    "message": "Lets the unofficial site __HOST__ send comments and loves and open your own projects with this browser’s Scratch login."
+    "message": "Lets the unofficial site __HOST__ comment, love, and make, save and share projects with your Scratch login."
   },
   "ask_title": {
     "message": "Use your Scratch account on tonewarp?"
   },
   "ask_lede": {
-    "message": "When you comment, love a project or edit the text of your own project on tonewarp, this extension sends it straight from this browser to Scratch. It also lets the tonewarp page show your own projects, including unshared ones. Nothing is read or sent until you agree."
+    "message": "When you comment, love a project, edit the text of your own project, or save, remix or share a project on tonewarp, this extension sends it straight from this browser to Scratch. It also lets the tonewarp page show your own projects, including unshared ones. Nothing is read or sent until you agree."
   },
   "what_h": {
     "message": "What is used"
@@ -21,13 +21,13 @@
     "message": "What it is for"
   },
   "use": {
-    "message": "When you press them, to send comments on projects, studios and profiles, loves, favorites and follows, and to replace the instructions and the notes and credits of your own projects. To get who you follow, their new projects, and whether you have loved or favorited a project. When you open “My stuff”, to get the list of your projects and studios, and when you open a project, its title, text and contents. This includes unshared ones. It is not used for ads and is not sold."
+    "message": "When you press them, to send comments on projects, studios and profiles, loves, favorites and follows, and to replace the instructions and the notes and credits of your own projects. When you press save, remix or share in the editor, to send the project’s title, contents, images, sounds and thumbnail to Scratch, save them there and share the project. To get who you follow, their new projects, and whether you have loved or favorited a project. When you open “My stuff”, to get the list of your projects and studios, and when you open a project, its title, text and contents. This includes unshared ones. It is not used for ads and is not sold."
   },
   "where_h": {
     "message": "Where it goes"
   },
   "where": {
-    "message": "Only to Scratch (scratch.mit.edu and api.scratch.mit.edu), over an encrypted connection (HTTPS). Your login is never given to the tonewarp server."
+    "message": "Only to Scratch (scratch.mit.edu, api.scratch.mit.edu, projects.scratch.mit.edu and assets.scratch.mit.edu), over an encrypted connection (HTTPS). Your login is never given to the tonewarp server."
   },
   "site_h": {
     "message": "Who can ask"
@@ -39,7 +39,7 @@
     "message": "Storage"
   },
   "keep": {
-    "message": "The extension stores only the fact that you agreed. The token stays in memory for up to one minute, and the times of recent actions stay in memory until you close the browser, to prevent sending too much."
+    "message": "The extension stores only the fact that you agreed. The token stays in memory for up to one minute. The times of recent actions, to prevent sending too much, and a note of any save in progress stay in memory until you close the browser."
   },
   "next_h": {
     "message": "Next time"
@@ -63,13 +63,13 @@
     "message": "Do not use"
   },
   "chrome_asks": {
-    "message": "After you agree, the browser will ask you to allow access to two Scratch sites."
+    "message": "After you agree, the browser will ask you to allow access to four Scratch addresses."
   },
   "on_title": {
     "message": "You can use your Scratch account on tonewarp"
   },
   "on_lede": {
-    "message": "What you press on __HOST__, and opening your own projects, uses the Scratch login in this browser."
+    "message": "What you press on __HOST__, and opening and saving your own projects, uses the Scratch login in this browser."
   },
   "stop_button": {
     "message": "Disconnect"

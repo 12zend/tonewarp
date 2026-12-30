@@ -1,5 +1,6 @@
 // 拡張機能 → Scratch の流れ。chrome の API は代わりを使う (chrome.mjs)
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +16,8 @@ let site, dir;
 before(async () => { site = await boot(); dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tonewarp-ext-')); build(site.base, dir); });
 after(() => { site.close(); fs.rmSync(dir, {recursive: true}); });
 beforeEach(() => { site.mock.state.calls.length = 0; site.mock.state.fail.length = 0; });
+/** 拡張機能と画面が、同じ作り方をしていること (public/js/save.js) も確かめる */
+const markOf = async text => createHash('sha256').update(JSON.stringify(JSON.parse(text))).digest('hex');
 const signedIn = () => ({scratchsessionsid: ACCOUNT.session, scratchcsrftoken: 'csrfValue1'});
 const load = (o = {}) => install(dir, site.fake, {site: site.base, cookies: signedIn(), ...o});
 const as = ACCOUNT.username, writes = () => site.mock.state.calls.filter(c => c.method !== 'GET');
@@ -22,7 +25,7 @@ const code = async p => (await p).error?.code;
 
 test('ログイン: 名前と番号だけがページに返り、ログイン情報は拡張機能の外に出ない', async () => {
     const x = load();
-    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '4');
+    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '5');
     assert.deepEqual((await x.call('me')).data, {id: ACCOUNT.id, name: as});
     await x.call('comment', {as, kind: 'project', id: 1001, content: 'こんにちは'});
     await x.call('feed'); await x.call('mine', {project: 1001});
@@ -73,6 +76,94 @@ test('自分の作品: 共有していないものも、本人にだけ札を渡
     assert.equal(await code(own(1001)), 'notowner'); assert.equal(await code(own(99999)), 'gone'); assert.equal(await code(own('1')), 'input'); assert.equal(await code(own(HIDDEN, {as: 'x'})), 'changed');
     const out = JSON.stringify(x.inbox); for (const s of ['demoSession', ACCOUNT.token, 'csrfValue1', 'token-1001']) assert.ok(!out.includes(s), s);
     assert.ok(x.sent.every(r => ACCESS.includes(`${new URL(r.url).origin}/*`)));
+});
+const md5 = x => createHash('md5').update(x).digest('hex');
+/** 絵が1枚増えた作品。中身は、偽の Scratch にある見本から作る */
+const edited = async (id, note = 'x') => {
+    const own = site.mock.state, p = JSON.parse(await (await fetch(`${site.fake}/${id}?token=token-${id}`)).text()), svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><title>${note}</title></svg>`), assetId = md5(svg);
+    p.targets[1].costumes.push({name: note, assetId, dataFormat: 'svg', md5ext: `${assetId}.svg`, rotationCenterX: 4, rotationCenterY: 4});
+    return {json: JSON.stringify(p), name: `${assetId}.svg`, data: svg.toString('base64'), own};
+};
+/** 次の保存の後、n 回は古い中身が返る */
+const putThenLag = n => { const S = site.mock.state, set = S.content.set; S.content.set = (...a) => { S.lag = n; S.content.set = set; return set.apply(S.content, a); }; };
+const contentAt = async id => (await fetch(`${site.fake}/${id}?token=token-${id}`)).text();
+
+test('保存: 素材、本体の順に送り、読み直して確かめる。もとの作品が変わっていたら送らない', async () => {
+    const x = load(), old = await contentAt(OWN), {json, name, data} = await edited(OWN), begin = async (more = {}) => (await x.call('begin', {as, kind: 'save', project: OWN, assets: [name], ...more})).data.ticket;
+    const ticket = await begin();
+    assert.equal(writes().length, 0, '券をもらうだけでは、何も送らない');
+    assert.equal(await code(x.call('content', {ticket, json, title: 'わたしの作品', before: [await markOf(old)]})), 'asset', '素材が残っているうちは、本体を送らない');
+    x.active = false; // 続きは、押してから時間がたっていてもよい
+    assert.deepEqual((await x.call('asset', {ticket, name, data})).data, {});
+    assert.equal(await code(x.call('content', {ticket, json, title: 'わたしの作品', before: ['0'.repeat(64)]})), 'moved'); assert.equal(await contentAt(OWN), old);
+    const {data: done} = await x.call('content', {ticket, json, title: '新しい題名', before: [await markOf(old)]});
+    assert.deepEqual([done.id, done.title, done.checked, done.marks.includes(await markOf(json))], [OWN, '新しい題名', true, true]); assert.equal(await contentAt(OWN), json);
+    const [a, c, t] = writes();
+    assert.deepEqual([a.method, a.path, a.headers['x-token'], a.headers['x-csrftoken'], a.headers.referer], ['POST', `/${name}`, undefined, undefined, 'https://scratch.mit.edu/']);
+    assert.deepEqual([c.method, c.path, c.query, c.headers['content-type']], ['PUT', `/${OWN}`, {}, 'application/json']); assert.deepEqual([t.path, JSON.parse(t.body)], [`/projects/${OWN}`, {title: '新しい題名'}]);
+    // 1枚の券で送れるのは1度だけ
+    assert.equal(await code(x.call('content', {ticket, json, title: 'x', before: done.marks})), 'input');
+    assert.deepEqual((await x.call('picture', {ticket, data: Buffer.from('png').toString('base64')})).data, {}); assert.equal(site.mock.state.pictures.get(OWN).toString(), 'png');
+    assert.equal(await code(x.call('picture', {ticket, data: 'AAAA'})), 'input'); assert.equal(await code(x.call('share', {ticket})), 'input', '共有すると言っていない券');
+    x.active = true;
+    // 続けて保存できる。直後に古い中身が返ってきても、読み直す
+    const two = await edited(OWN, 'y'), t2 = await begin({assets: [two.name]}); await x.call('asset', {ticket: t2, name: two.name, data: two.data}); const reads = x.sent.length;
+    putThenLag(1);
+    const again = (await x.call('content', {ticket: t2, json: two.json, title: '新しい題名', before: done.marks})).data; assert.equal(again.checked, true); assert.equal(x.sent.slice(reads).filter(q => q.method === 'GET' && q.url.includes(`projects.scratch.mit.edu/${OWN}`)).length, 3);
+    site.mock.state.content.delete(OWN); site.mock.state.own.title = 'わたしの作品';
+});
+test('保存: 失敗しても、もとの作品はそのまま。確かめられなければ、そう伝える', async () => {
+    const x = load(), old = await contentAt(HIDDEN), {json, name, data} = await edited(HIDDEN), before = [await markOf(old)], start = async () => (await x.call('begin', {as, kind: 'save', project: HIDDEN, assets: [name]})).data.ticket, S = site.mock.state;
+    let ticket = await start(); S.fail.push({path: `/${name}`, status: 500, times: 1});
+    assert.equal(await code(x.call('asset', {ticket, name, data})), 'upstream'); assert.equal(await code(x.call('content', {ticket, json, title: 'x', before})), 'asset');
+    assert.equal(await code(x.call('asset', {ticket, name, data: Buffer.from('ちがう').toString('base64')})), 'asset', '名前と中身が合わない');
+    assert.deepEqual((await x.call('asset', {ticket, name, data})).data, {}, '同じ素材は送り直せる');
+    // 空や壊れた中身では上書きしない
+    for (const bad of ['{}', '{"targets":[]}', '{"targets":[{"isStage":false}]}', 'こわれた', 5]) assert.ok(['input', 'broken'].includes(await code(x.call('content', {ticket, json: bad, title: 'x', before}))), String(bad));
+    assert.equal(await code(x.call('content', {ticket, json: `{"targets":[{"isStage":true}],"x":"${'a'.repeat(5 * 2 ** 20)}"}`, title: 'x', before})), 'big');
+    for (const title of ['', ' ', 'あ'.repeat(101), 5]) assert.equal(await code(x.call('content', {ticket, json, title, before})), 'input');
+    assert.equal(await contentAt(HIDDEN), old); assert.ok(!writes().some(c => c.path === `/${HIDDEN}`));
+    // 送れたのに、読み直すと古いまま
+    const real = await x.call('content', {ticket, json, title: 'ひみつの下書き #ないしょ', before}); assert.equal(real.data.checked, true);
+    const next = await edited(HIDDEN, 'z'); ticket = (await x.call('begin', {as, kind: 'save', project: HIDDEN, assets: [next.name]})).data.ticket; await x.call('asset', {ticket, name: next.name, data: next.data});
+    putThenLag(9);
+    assert.equal((await x.call('content', {ticket, json: next.json, title: 'ひみつの下書き #ないしょ', before: real.data.marks})).data.checked, false); S.lag = 0; S.content.delete(HIDDEN);
+});
+test('作る・写す・リミックス: 新しい作品ができ、共有はされない。元の作品は変わらない', async () => {
+    const x = load(), S = site.mock.state, go = async (kind, project, json, title) => { const {data} = await x.call('begin', {as, kind, project, assets: []}); return x.call('content', {ticket: data.ticket, json, title}); }, json = await contentAt(1001);
+    const made = (await go('create', undefined, json, 'はじめて')).data; assert.deepEqual([made.title, made.checked], ['はじめて', true]);
+    let c = writes().at(-1); assert.deepEqual([c.method, c.path, c.query], ['POST', '/', {title: 'はじめて'}]);
+    const mix = (await go('remix', 1001, json, '雲の上のジャンプ')).data; c = writes().at(-1); assert.deepEqual(c.query, {is_remix: '1', original_id: '1001', title: '雲の上のジャンプ'});
+    assert.equal(mix.title, '雲の上のジャンプ remix'); assert.equal(S.made.find(p => p.id === mix.id).remix.parent, 1001);
+    const copy = (await go('copy', OWN, json, 'うつし')).data; assert.deepEqual(writes().at(-1).query, {is_copy: '1', original_id: String(OWN), title: 'うつし'});
+    for (const d of [made, mix, copy]) { assert.equal(S.made.find(p => p.id === d.id).is_published, false); assert.equal((await x.call('own', {as, project: d.id})).data.shared, false); }
+    assert.equal(await contentAt(1001), json); assert.equal(S.content.has(1001) || S.content.has(OWN), false);
+    // できたかどうか分からないときは、送り直さない
+    S.fail.push({path: '/', status: 200, body: {status: 'ok'}, times: 1}); const n = writes().length;
+    const {data} = await x.call('begin', {as, kind: 'create', assets: []}).catch(() => ({data: {}})); if (data) { assert.equal(await code(x.call('content', {ticket: data.ticket, json, title: 'x'})), 'unsure'); assert.equal(writes().length, n + 1); assert.equal(await code(x.call('content', {ticket: data.ticket, json, title: 'x'})), 'input'); }
+});
+test('共有: 自分の作品だけ。断られたら、非公開のまま', async () => {
+    const x = load(), S = site.mock.state, id = S.made[0].id, begin = (project, more = {}) => x.call('begin', {as, kind: 'share', project, assets: [], share: true, ...more});
+    assert.equal(await code(begin(1001)), 'notowner'); assert.equal(await code(begin(OWN, {assets: ['0'.repeat(32) + '.svg']})), 'input');
+    S.fail.push({path: `/proxy/projects/${id}/share`, status: 400, times: 1});
+    assert.equal(await code(x.call('share', {ticket: (await begin(id)).data.ticket})), 'unshared'); assert.equal(S.made[0].is_published, false);
+    const {ticket} = (await begin(id)).data, {data} = await x.call('share', {ticket}); assert.equal(data.id, id); assert.equal(S.made[0].is_published, true);
+    const c = writes().at(-1); assert.deepEqual([c.method, c.path, c.headers['x-token'], c.headers['x-csrftoken']], ['PUT', `/proxy/projects/${id}/share`, ACCOUNT.token, 'csrfValue1']);
+    assert.equal(await code(x.call('share', {ticket})), 'input', '1度だけ');
+});
+test('券: 押していなければもらえない。別のタブ、別のアカウント、古い券、知らない券では動かない', async () => {
+    const x = load(), ask = (more = {}) => x.call('begin', {as, kind: 'save', project: OWN, assets: [], ...more}), json = await contentAt(OWN);
+    x.active = false; assert.equal(await code(ask()), 'gesture'); x.active = true;
+    for (const more of [{kind: 'delete'}, {kind: '__proto__'}, {assets: ['../x']}, {assets: ['a.svg']}, {assets: 'x'}, {assets: [`${'0'.repeat(32)}.js`]}, {project: '1'}, {project: undefined}, {share: 'yes'}, {assets: Array(2001).fill(`${'0'.repeat(32)}.svg`)}]) assert.equal(await code(ask(more)), 'input', JSON.stringify(more).slice(0, 80));
+    assert.equal(await code(ask({project: 1001})), 'notowner'); assert.equal(await code(ask({as: 'someone_else'})), 'changed');
+    const {ticket} = (await ask()).data, say = t => x.call('content', {ticket: t, json, title: 'x', before: []});
+    assert.equal(await code(say('none')), 'ticket'); assert.equal(await code(say(5)), 'ticket'); assert.equal(await code(x.call('content', {json})), 'ticket');
+    x.sender.tab = {id: 8}; assert.equal(await code(say(ticket)), 'ticket'); x.sender.tab = {id: 7};
+    x.short.tickets[ticket].at -= 6e5; assert.equal(await code(say(ticket)), 'ticket');
+    const t2 = (await ask()).data.ticket; assert.equal(await code(x.call('asset', {ticket: t2, name: `${'0'.repeat(32)}.svg`, data: 'AAAA'})), 'input', '券に書いていない素材');
+    assert.equal(writes().length, 0);
+    const out = JSON.stringify(x.inbox); for (const s of ['demoSession', ACCOUNT.token, 'csrfValue1']) assert.ok(!out.includes(s), s);
+    assert.equal(await code(load({agreed: false}).call('content', {ticket: t2})), 'consent');
 });
 test('プロフィールのコメント: 昔からの口に、同じ印を付けて送る。返事の HTML から番号と本文だけを返す', async () => {
     const x = load(), say = (content, more = {}) => x.call('profileComment', {as, name: 'yukidoke', content, ...more});
@@ -205,7 +296,7 @@ test('自動の接続や、押していないとき、ログイン以外では�
     assert.deepEqual([x.opened.length, x.sent.length], [0, 0]);
 });
 test('前の版 (ログインをサーバーに渡す内容) への同意や、別のサイトへの同意は使わない', async () => {
-    for (const agreed of [`1 ${site.base}`, `2 ${site.base}`, '3 https://old.example']) {
+    for (const agreed of [`1 ${site.base}`, `2 ${site.base}`, `4 ${site.base}`, '5 https://old.example']) {
         const x = load({stored: {agreed}, granted: true});
         assert.equal((await x.call('me')).waiting, true); assert.equal(x.sent.length, 0);
     }
@@ -243,7 +334,7 @@ test('ストアの条件: 文言の長さ・アイコンの大きさ・同意し
     for (const m of [ja, en]) { assert.ok(m.name.message.length <= 75); assert.ok(m.description.message.replace(new URL(site.base).host, 'tonewarp.kobajin.com').length <= 132); }
     for (const [, k] of read('panel.html').toString().matchAll(/data-t="(\w+)"/g)) assert.ok(ja[k], k);
     for (const n of [16, 32, 48, 128]) assert.deepEqual([read(`icons/${n}.png`).readUInt32BE(16), read(`icons/${n}.png`).readUInt32BE(20)], [n, n]);
-    assert.ok(read('panel.js').includes(`TERMS = '4 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `4 ${ORIGIN}`'));
+    assert.ok(read('panel.js').includes(`TERMS = '5 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `5 ${ORIGIN}`'));
     for (const f of FILES) if (!f.endsWith('.png')) assert.ok(!/__(ORIGIN|HOST|MATCH)__/.test(read(f)), f);
 });
 test('提出用の ZIP: 一番上に manifest があり、元のファイルと同じ中身が入る', () => {

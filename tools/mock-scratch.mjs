@@ -1,5 +1,6 @@
 // 偽の Scratch。デモとテストで使う。応答の形は scratchattach の実装と型定義に合わせた。
 // 本物のデータは入っていない。作品も人も架空
+import {createHash} from 'node:crypto';
 import http from 'node:http';
 import {ASSETS, SAMPLES} from './sample-projects.mjs';
 
@@ -55,9 +56,9 @@ export const createMock = () => {
     const work = {...structuredClone(projects[0]), id: OWN, title: 'わたしの作品', instructions: '矢印キーで動きます。', description: '音は自分で作りました。', author: {...user(0), id: ACCOUNT.id, username: ACCOUNT.username}, remix: {parent: null, root: null}, project_token: `token-${OWN}`};
     /** 共有していない作品。持ち主の合言葉が無ければ、無いのと同じに見える */
     const secret = {...structuredClone(work), id: HIDDEN, title: 'ひみつの下書き #ないしょ', instructions: 'まだ誰にも見せていません。', description: '', public: false, is_published: false, visibility: 'notvisible', history: {created: day(3), modified: day(0), shared: null}, stats: {views: 0, loves: 0, favorites: 0, remixes: 0}, project_token: `token-${HIDDEN}`};
-    const find = n => (n === OWN ? work : n === HIDDEN ? secret : projects.find(y => y.id === n));
+    const made = [], find = n => (n === OWN ? work : n === HIDDEN ? secret : made.find(x => x.id === n) || projects.find(y => y.id === n)), mineOf = x => !!x && (x === work || x === secret || made.includes(x));
     const shelf = {all: [secret, work], shared: [work], notshared: [secret]};
-    const state = {loves: new Set(), favorites: new Set(), follows: new Set(['pixelmugi', 'nori-lab']), token: ACCOUNT.token, next: 70001, own: work, secret, shelf, calls: [], fail: [], comments: new Map()};
+    const state = {loves: new Set(), favorites: new Set(), follows: new Set(['pixelmugi', 'nori-lab']), token: ACCOUNT.token, next: 70001, own: work, secret, shelf, calls: [], fail: [], comments: new Map(), /** 保存された本体・素材・サムネイル */ content: new Map(), assets: new Map(), pictures: new Map(), made, /** 保存した後、古い中身を返す回数 */ lag: 0, before: null};
     const said = (n, i, text, extra = {}) => ({id: n, parent_id: null, commentee_id: null, content: text, datetime_created: day(i), datetime_modified: day(i), visibility: 'visible', author: {id: 9000 + i % 8, username: PEOPLE[i % 8], scratchteam: false, image: ''}, reply_count: 0, ...extra});
     const listOf = key => {
         if (!state.comments.has(key)) state.comments.set(key, [
@@ -75,7 +76,7 @@ export const createMock = () => {
     const reply = said(60011, 2, 'ありがとう！いま次を作っています。', {parent_id: 60001});
 
     const server = http.createServer(async (q, s) => {
-        const u = new URL(q.url, 'http://mock'), p = u.pathname, body = await new Promise(r => { let t = ''; q.on('data', c => { t += c; }).on('end', () => r(t)); });
+        const u = new URL(q.url, 'http://mock'), p = u.pathname, bytes = await new Promise(r => { const l = []; q.on('data', c => l.push(c)).on('end', () => r(Buffer.concat(l))); }), body = bytes.toString();
         state.calls.push({method: q.method, path: p, query: Object.fromEntries(u.searchParams), headers: q.headers, body});
         const send = (status, data, type = 'application/json', headers = {}) => { s.writeHead(status, {'content-type': type, 'access-control-allow-origin': '*', ...headers}); s.end(typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data)); };
         const trouble = state.fail.findIndex(f => p.startsWith(f.path));
@@ -92,10 +93,45 @@ export const createMock = () => {
         if ((m = /^\/get_image\/user\/(\d+)_/.exec(p))) return send(200, face(+m[1]), 'image/svg+xml');
         if (/^\/get_image\/gallery\//.test(p)) return send(200, thumbnail(projects[5]), 'image/svg+xml');
         if (p === '/images/emoji/cat.png') return send(200, face(3), 'image/svg+xml');
+        // --- 作品と素材を受け取る所。公式のエディタと同じく、Cookie だけで見分ける。合札は要らない ---
+        const inside = signed && (q.headers.referer || '').startsWith('https://scratch.mit.edu/');
+        if (q.method === 'POST' && (m = /^\/([0-9a-f]{32})\.(\w+)$/.exec(p))) {
+            if (!inside) return send(403, {code: 'Forbidden'});
+            if (createHash('md5').update(bytes).digest('hex') !== m[1]) return send(400, {code: 'BadRequest'});
+            state.assets.set(p.slice(1), bytes); return send(200, {status: 'ok', 'content-name': p.slice(1)});
+        }
+        if ((q.method === 'PUT' && (m = /^\/(\d+)$/.exec(p))) || (q.method === 'POST' && p === '/')) {
+            if (!inside || q.headers['content-type'] !== 'application/json') return send(403, {code: 'Forbidden'});
+            const d = JSON.parse(body), query = Object.fromEntries(u.searchParams), has = n => ASSETS[n] || state.assets.has(n);
+            if (!d.targets?.length) return send(400, {code: 'BadRequest'});
+            if (d.targets.some(x => [...x.costumes, ...x.sounds].some(a => !has(a.md5ext)))) return send(400, {code: 'MissingAsset'});
+            if (q.method === 'PUT') {
+                const x = find(+m[1]);
+                if (!mineOf(x)) return send(403, {code: 'Forbidden'});
+                state.before = state.content.get(x.id) || null; state.content.set(x.id, body); x.history.modified = new Date().toISOString();
+                return send(200, {status: 'ok', 'autosave-interval': '120'});
+            }
+            const from = query.original_id && find(+query.original_id), remix = query.is_remix === '1';
+            if (from ? (remix ? mineOf(from) || !from.is_published : !mineOf(from)) : remix || query.is_copy) return send(403, {code: 'Forbidden'});
+            const x = {...structuredClone(secret), id: 1301 + made.length, title: remix ? `${query.title} remix` : query.title, instructions: '', description: '', history: {created: new Date().toISOString(), modified: new Date().toISOString(), shared: null}, remix: {parent: remix ? from.id : null, root: remix ? from.id : null}};
+            x.project_token = `token-${x.id}`; made.push(x); shelf.all.unshift(x); shelf.notshared.unshift(x); state.content.set(x.id, body);
+            return send(200, {status: 'ok', 'content-name': String(x.id), 'content-title': Buffer.from(x.title).toString('base64'), 'autosave-interval': '120'});
+        }
+        if ((m = /^\/internalapi\/project\/thumbnail\/(\d+)\/set\/$/.exec(p)) && q.method === 'POST') { if (!signed || !own || !mineOf(find(+m[1])) || q.headers['content-type'] !== 'image/png') return send(403, {}); state.pictures.set(+m[1], bytes); return send(200, {status: 'ok'}); }
+        if ((m = /^\/proxy\/projects\/(\d+)\/share$/.exec(p)) && q.method === 'PUT') {
+            const x = find(+m[1]);
+            if (!able || !mineOf(x)) return send(403, {code: 'Forbidden'});
+            Object.assign(x, {public: true, is_published: true, visibility: 'visible'}); x.history.shared = new Date().toISOString();
+            shelf.notshared = shelf.notshared.filter(y => y !== x); if (!shelf.shared.includes(x)) shelf.shared.unshift(x);
+            return send(200, x);
+        }
+        if ((m = /^\/internalapi\/asset\/([^/]+)\/get\/$/.exec(p)) && state.assets.has(m[1])) return send(200, state.assets.get(m[1]), 'application/octet-stream');
         if ((m = /^\/internalapi\/asset\/([^/]+)\/get\/$/.exec(p))) return ASSETS[m[1]] ? send(200, ASSETS[m[1]], 'image/svg+xml') : send(404, '');
         if ((m = /^\/(\d+)$/.exec(p))) {
             const x = find(+m[1]);
             if (!x || u.searchParams.get('token') !== x.project_token) return send(403, {code: 'Forbidden'});
+            if (state.lag > 0 && state.before) { state.lag--; return send(200, state.before); }
+            if (state.content.has(x.id)) return send(200, state.content.get(x.id));
             if (x.id === OLD) return send(200, {objName: 'Stage', children: []});
             const project = structuredClone(SAMPLES[kindOf(x)]);
             if (x.id === MUSIC) project.targets[1].blocks.zz = {opcode: 'music_playDrumForBeats', next: null, parent: null, inputs: {DRUM: [1, [4, '1']], BEATS: [1, [4, '0.25']]}, fields: {}, shadow: false, topLevel: true, x: 0, y: 0};
@@ -155,12 +191,12 @@ export const createMock = () => {
         }
         if ((m = /^\/projects\/(\d+)$/.exec(p)) && q.method === 'PUT') {
             const x = find(+m[1]), d = JSON.parse(body);
-            if (!token || (x !== work && x !== secret)) return send(403, {code: 'Forbidden'});
+            if (!token || !mineOf(x)) return send(403, {code: 'Forbidden'});
             if (Object.values(d).some(v => v.includes('だめな言葉'))) return send(400, {code: 'BadRequest'});
             Object.assign(x, d);
             return send(200, x);
         }
-        if ((m = /^\/projects\/(\d+)$/.exec(p))) { const x = find(+m[1]); return x && (x !== secret || token) ? send(200, x) : send(404, {code: 'NotFound', message: ''}); }
+        if ((m = /^\/projects\/(\d+)$/.exec(p))) { const x = find(+m[1]); return x && (x.is_published || token) ? send(200, x) : send(404, {code: 'NotFound', message: ''}); }
         if ((m = /^\/projects\/(\d+)\/remixes$/.exec(p))) return send(200, cut(projects.filter(x => x.remix.parent === +m[1])));
         if ((m = /^\/users\/([\w-]+)\/projects\/(\d+)\/comments(?:\/(\d+)\/replies)?$/.exec(p))) return send(200, cut(m[3] ? [...(+m[3] === 60001 ? [reply] : []), ...(state.replies || []).filter(x => x.parent_id === +m[3])] : listOf(`project${m[2]}`)));
         if ((m = /^\/studios\/(\d+)\/comments(?:\/(\d+)\/replies)?$/.exec(p))) return send(200, cut(m[2] ? [reply] : listOf(`studio${m[1]}`)));

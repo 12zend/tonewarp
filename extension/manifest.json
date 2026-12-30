@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_name__",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "__MSG_description__",
   "default_locale": "ja",
   "minimum_chrome_version": "103",
@@ -11,6 +11,6 @@
   "background": {"service_worker": "background.js"},
   "content_scripts": [{"matches": ["__MATCH__"], "js": ["content.js"], "run_at": "document_start"}],
   "permissions": ["cookies", "declarativeNetRequestWithHostAccess", "storage"],
-  "optional_host_permissions": ["https://scratch.mit.edu/*", "https://api.scratch.mit.edu/*"],
+  "optional_host_permissions": ["https://scratch.mit.edu/*", "https://api.scratch.mit.edu/*", "https://projects.scratch.mit.edu/*", "https://assets.scratch.mit.edu/*"],
   "incognito": "not_allowed"
 }
