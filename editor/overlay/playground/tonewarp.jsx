@@ -112,7 +112,7 @@ else if (outside) {
                     // 外側のページで作った ArrayBuffer は、枠の中の instanceof では ArrayBuffer と見なされない。枠の中で写し直す
                     await vm.loadProject(new Uint8Array(data).slice().buffer);
                     store.dispatch(setProjectTitle(title));
-                    vm.renderer.draw();
+                    try { vm.renderer.draw(); } catch (e) { console.error(e); } // 描けなくても、中身は読める
                     first = vm.saveProjectSb3DontZip();
                     ok = true;
                 } finally {

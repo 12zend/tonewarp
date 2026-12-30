@@ -34,13 +34,14 @@ const fakeEditor = () => {
 };
 let n = 0;
 /** エディタのページを新しく開く */
-const open = async (at, {login = true} = {}) => {
+const open = async (at, {login = true, bad} = {}) => {
     globalThis.fetch = net;
     const b = await browse(site, at, {lang}), hears = [], ed = fakeEditor();
     const message = data => { const e = new MessageEvent('message', {data, origin: location.origin}); Object.defineProperty(e, 'source', {value: globalThis}); return e; };
     globalThis.top = globalThis;
     const ext = install(dir, site.fake, {site: site.base, agreed: true, cookies: {scratchsessionsid: ACCOUNT.session, scratchcsrftoken: 'csrf1'}, page: {window: globalThis, document, listen: f => hears.push(f), deliver: d => dispatchEvent(message(d))}});
     globalThis.postMessage = d => { for (const f of hears) f({source: globalThis, origin: location.origin, data: structuredClone(d)}); };
+    if (bad) ed.api.load = async () => { throw bad; };
     if (login) localStorage.setItem('tonewarp:v1', JSON.stringify({connect: true}));
     fresh(++n);
     await import(`../public/js/editor.js?page=${n}`);
@@ -63,6 +64,12 @@ test('中を見る: ログインしていなくても開ける。保存のボタ
     assert.equal(document.title, '雲の上のジャンプ - tonewarp'); assert.equal(b.$('#bar a[href="/projects/1001"]').hidden, false);
     assert.equal(b.$('iframe').getAttribute('src'), '/vendor/editor/');
     b.close();
+});
+test('開けない作品: 中の言葉をそのまま出さず、保存のボタンも押せない', async () => {
+    for (const bad of ['{"validationError":"Could not parse"}', new TypeError("reading 'forEach'")]) {
+        const b = await open(`/projects/${OWN}/editor`, {bad}), text = b.$('.maker-cover').textContent;
+        assert.ok(text.includes('エディタで開けない形式') && !/parse|forEach/.test(text), text); assert.ok([...b.$('.maker-acts').querySelectorAll('button')].every(x => x.disabled)); b.close();
+    }
 });
 test('リミックス: 直したものが自分の作品になり、元の作品は変わらない。続けて保存できる', async () => {
     const b = await open('/projects/1001/editor'), S = site.mock.state, old = await contentAt(1001); clear();
