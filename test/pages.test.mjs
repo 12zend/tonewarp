@@ -221,7 +221,7 @@ test('利用者: フォロー / スタジオ / さがす', async () => {
 test('利用者: フォロワーとフォロー中が見え、すべて見る、続き、人のページへ進める', async () => {
     const parts = () => b.$$('.section').filter(x => x.querySelector('.people, .notice') && !x.querySelector('.pager')), names = () => b.$$('a.human span:last-child').map(x => x.textContent);
     go('/users/yukidoke');
-    await b.until(() => parts().length === 2 && b.$$('.brief a.human').length === 16 && b.$('.person .meta a')?.textContent === 'フォロワー 1095');
+    await b.until(() => parts().length === 2 && b.$$('.brief a.human').length === 14 && b.$('.person .meta a')?.textContent === 'フォロワー 1095');
     assert.deepEqual(parts().map(x => [x.querySelector('h2').textContent, x.querySelector('.ghost').textContent, x.querySelector('.ghost').getAttribute('href')]), [['フォロワー 1095', 'すべて見る', '/users/yukidoke/followers'], ['フォロー中 4', 'すべて見る', '/users/yukidoke/following']]);
     assert.deepEqual(b.$$('.person .meta a').map(a => a.getAttribute('href')), ['/users/yukidoke/followers', '/users/yukidoke/following']);
     go('/users/yukidoke/followers');

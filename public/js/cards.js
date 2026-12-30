@@ -7,7 +7,9 @@ import {prefetch} from './load.js';
 
 export const face = (user, size = 32) => {
     const letter = h('span', {class: 'face', style: `--size:${size}px`, 'aria-hidden': 'true'}, (user?.name || '?')[0].toUpperCase());
-    if (user?.avatar) { const img = h('img', {src: user.avatar, alt: '', width: size, height: size, loading: 'lazy', decoding: 'async'}); img.addEventListener('error', () => img.remove()); letter.append(img); }
+    if (user?.avatar) { const img = h('img', {src: user.avatar, alt: '', width: size, height: size, loading: 'lazy', decoding: 'async'}); img.addEventListener('error', () => img.remove());
+        // 透けたアイコンの下に、代わりの文字が見えないようにする
+        img.addEventListener('load', () => letter.classList.add('has-img')); letter.append(img); }
     return letter;
 };
 export const thumb = (src, eager = false) => {

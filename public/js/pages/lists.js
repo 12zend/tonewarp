@@ -42,7 +42,7 @@ const CIRCLES = [['followers', 'followers', 'followers.n', 'followers.none', 'fo
 /** 総数は取れたときだけ出す */
 const sizes = name => get(`/users/${name}/circle`).catch(() => ({}));
 const sized = ([kind, word, some], n) => (Number.isInteger(n[kind]) ? t(some, {n: count(n[kind])}) : t(word));
-const BRIEF = 12;
+const BRIEF = 10;
 
 /** 利用者のページに置く、最初の何人か */
 const glimpse = (name, c) => {
