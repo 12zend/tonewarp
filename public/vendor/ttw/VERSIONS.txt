@@ -1,0 +1,3 @@
+TurboTurbowarp/1 3c917af087c12e482a7e175cd4f3a543a52f086d (GPL-3.0-only)
+TurboWarp/scratch-svg-renderer 7c794e3996ae045b217af58f2733ffce9179bcf8 (MPL-2.0)
+TurboWarp/scratch-render-fonts f90073a612061f6e3b4edb8f971db6a3582f606c (Apache-2.0、フォントは OFL-1.1 など)
