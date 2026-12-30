@@ -24,7 +24,7 @@
 <li>読むのは、拡張機能の画面で「同意して渡す」を押し、ブラウザーが出す許可の確認にも応じた後だけです。</li>
 <li>渡す先は、拡張機能の画面に示した tonewarp のサーバー1つだけです。暗号化された通信 (HTTPS) で送ります。</li>
 <li>渡すのは、「Scratch のログインで続ける」を押したときと、1度ログインした後に tonewarp を開いて、ログインが切れていたときです。</li>
-<li>拡張機能の中に残すのは、同意したという印だけです。ログイン情報は残しません。</li>
+<li>拡張機能の中に残すのは、同意したという印と、接続をやめた後のログアウトがまだだという印だけです。ログイン情報は残しません。</li>
 </ul>
 
 <h2>ログイン情報の使い道</h2>
@@ -76,7 +76,7 @@
 <div lang="en">
 <h2 id="en">Privacy policy (English)</h2>
 <p>This policy covers the tonewarp website and the tonewarp connect browser extension. tonewarp is an unofficial site made by an individual. It is not affiliated with the Scratch Foundation or the Scratch Team.</p>
-<p><strong>What the extension handles.</strong> Only your Scratch login: the value of the cookie named scratchsessionsid. It does not read your password, other cookies, or your browsing. It reads the login only after you choose “Agree and share” in the extension and allow access to scratch.mit.edu. It sends it over HTTPS to the one tonewarp server named on that screen, when you log in and when you open tonewarp again after that login has expired. The extension itself stores only the fact that you agreed.</p>
+<p><strong>What the extension handles.</strong> Only your Scratch login: the value of the cookie named scratchsessionsid. It does not read your password, other cookies, or your browsing. It reads the login only after you choose “Agree and share” in the extension and allow access to scratch.mit.edu. It sends it over HTTPS to the one tonewarp server named on that screen, when you log in and when you open tonewarp again after that login has expired. The extension itself stores only the fact that you agreed and, after you disconnect, whether you still have to be logged out of tonewarp.</p>
 <p><strong>How it is used.</strong> To ask Scratch whose login it is (username, user number and an action token), to send the comments, loves, favorites and follows you make, and to show new projects from people you follow and whether you have loved or favorited a project. It is not used for advertising, credit decisions or AI training. It is not sold, and it is not given to anyone but Scratch.</p>
 <p><strong>Storage.</strong> The server encrypts the login, token, username and user number (AES-GCM) and puts them in a cookie in your browser that page scripts cannot read. The server uses the cookie on each request and keeps no copy. The cookie expires after 14 days, counted again if the login is rechecked with Scratch.</p>
 <p><strong>Deleting it.</strong> Log out on tonewarp, or click the extension’s icon and choose “Disconnect”. Disconnecting withdraws your consent and the access to scratch.mit.edu, and logs you out of tonewarp now or the next time you open it. Removing the extension alone leaves the cookie until it expires. You stay logged in to Scratch, and what you posted stays on Scratch.</p>
