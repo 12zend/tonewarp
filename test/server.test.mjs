@@ -83,6 +83,14 @@ test('プロフィールのコメント: HTML のまま渡し、続きのペー�
     for (const p of ['0', '68', '1.5', 'x']) assert.equal((await t.call('GET', `/users/yukidoke/comments?page=${p}`)).status, 400, p);
     assert.equal(calls('GET', '/site-api/').length, 3);
 });
+test('作品: after より前に読んだものは使わない。読み直せないときは、残っているもので持ちこたえる', async () => {
+    await t.call('GET', '/projects/1020'); const n = () => calls('GET', '/projects/1020').length, later = Date.now() + 1; assert.equal(n(), 1);
+    await new Promise(r => setTimeout(r, 5));
+    await t.call('GET', `/projects/1020?after=${later}`); assert.equal(n(), 2); await t.call('GET', `/projects/1020?after=${later}`); assert.equal(n(), 2, '1度読み直せば足りる');
+    await new Promise(r => setTimeout(r, 5));
+    t.mock.state.fail.push({path: '/projects/1020', status: 500, times: 3}); assert.equal((await t.call('GET', `/projects/1020?after=${Date.now()}`)).status, 200);
+    for (const x of ['x', '-5', '1e99']) assert.equal((await t.call('GET', `/projects/1021?after=${x}`)).status, 200);
+});
 test('中継できるのは決めた口だけ', async () => {
     for (const p of ['/users/a%2Fb', '/users/..', '/projects/1e3', '/projects/1/../../x', '/proxy/anything', '/users/x/messages']) assert.ok([404, 405].includes((await t.call('GET', p)).status), p);
     assert.equal(t.mock.state.calls.length, 0);

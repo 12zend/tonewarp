@@ -36,6 +36,10 @@ export const scratch = {
         return follows.list;
     },
     mine: project => act('mine', {project}),
+    /** 自分の作品の、今の「使い方」(instructions) と「メモとクレジット」(description) */
+    text: project => act('text', {project}),
+    /** @param {string} before 書き始めたときの文。Scratch の今の文と違えば、送らずに知らせる */
+    describe: (project, field, text, before) => act('describe', {project, field, text, before}),
     /** @param {'love' | 'favorite'} kind */
     mark: async (kind, project, on) => (await act(kind, {project, on})).on,
     follow: async (name, on) => { follows = null; return (await act('follow', {name, on})).on; },

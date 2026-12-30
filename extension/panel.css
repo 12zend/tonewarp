@@ -1,7 +1,8 @@
-:root { color-scheme: light; --line: #0000001f; --gray: #666; }
+:root { color-scheme: light dark; --paper: #fff; --ink: #000; --ash: #f1f1f1; --press: #262626; --edge: #00000059; --line: #0000001f; --gray: #666; }
+@media (prefers-color-scheme: dark) { :root { --paper: #111; --ink: #f3f3f3; --ash: #232323; --press: #d4d4d4; --edge: #ffffff66; --line: #ffffff2b; --gray: #a6a6a6; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: #fff; color: #000; font: 400 16px/1.7 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Yu Gothic Medium", Meiryo, sans-serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.7 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Yu Gothic Medium", Meiryo, sans-serif; }
 main { max-width: 680px; margin: 0 auto; padding: 32px 24px 64px; }
 p, h1, dl, dd { margin: 0; }
 .mark { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
@@ -12,12 +13,12 @@ dt, dd { padding: 12px 0; border-bottom: 1px solid var(--line); }
 dt { font-weight: 500; }
 strong { font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-button { min-height: 44px; padding: 9px 24px; border: 1px solid #00000059; border-radius: 9999px; background: #fff; color: #000; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
-button:hover { background: #f1f1f1; }
-button.go { background: #000; border-color: #000; color: #fff; }
-button.go:hover { background: #262626; }
-button:disabled { background: #f1f1f1; border-color: #f1f1f1; color: var(--gray); cursor: default; }
-:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+button { min-height: 44px; padding: 9px 24px; border: 1px solid var(--edge); border-radius: 9999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+button:hover { background: var(--ash); }
+button.go { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+button.go:hover { background: var(--press); }
+button:disabled { background: var(--ash); border-color: var(--ash); color: var(--gray); cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .fine { margin-top: 12px; color: var(--gray); font-size: 14px; }
 .fine a { color: inherit; text-underline-offset: 4px; }
 #status { min-height: 1.7em; margin-top: 16px; font-weight: 500; }

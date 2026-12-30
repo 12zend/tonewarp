@@ -29,6 +29,8 @@ export const projects = Array.from({length: 144}, (_, i) => {
 });
 /** 特別な作品: Scratch 2 形式 / 簡易対応のブロック入り */
 export const OLD = 1144, MUSIC = 1004;
+/** デモのアカウントの作品 */
+export const OWN = 1201;
 const kindOf = p => ['walk', 'spiral', 'chase'][(p.id - 1001) % 3];
 
 const thumbnail = p => {
@@ -50,7 +52,9 @@ export const ACCOUNT = {username: 'demo_user', id: 9100, token: 'demo:token-1', 
 const studio = {id: 501, title: '週末ゲームジャム', description: '2日で作った小さなゲームを集めています。', host: 9001, open_to_all: true, comments_allowed: true, image: '', history: {created: day(80), modified: day(1)}, stats: {followers: 214, managers: 4, projects: 24}};
 
 export const createMock = () => {
-    const state = {loves: new Set(), favorites: new Set(), follows: new Set(['pixelmugi', 'nori-lab']), token: ACCOUNT.token, next: 70001, calls: [], fail: [], comments: new Map()};
+    const work = {...structuredClone(projects[0]), id: OWN, title: 'わたしの作品', instructions: '矢印キーで動きます。', description: '音は自分で作りました。', author: {...user(0), id: ACCOUNT.id, username: ACCOUNT.username}, remix: {parent: null, root: null}, project_token: `token-${OWN}`};
+    const find = n => (n === OWN ? work : projects.find(y => y.id === n));
+    const state = {loves: new Set(), favorites: new Set(), follows: new Set(['pixelmugi', 'nori-lab']), token: ACCOUNT.token, next: 70001, own: work, calls: [], fail: [], comments: new Map()};
     const said = (n, i, text, extra = {}) => ({id: n, parent_id: null, commentee_id: null, content: text, datetime_created: day(i), datetime_modified: day(i), visibility: 'visible', author: {id: 9000 + i % 8, username: PEOPLE[i % 8], scratchteam: false, image: ''}, reply_count: 0, ...extra});
     const listOf = key => {
         if (!state.comments.has(key)) state.comments.set(key, [
@@ -81,13 +85,13 @@ export const createMock = () => {
         let m;
 
         // --- 画像と作品の中身 ---
-        if ((m = /^\/get_image\/project\/(\d+)_/.exec(p))) { const x = projects.find(y => y.id === +m[1]); return x ? send(200, thumbnail(x), 'image/svg+xml') : send(404, ''); }
+        if ((m = /^\/get_image\/project\/(\d+)_/.exec(p))) { const x = find(+m[1]); return x ? send(200, thumbnail(x), 'image/svg+xml') : send(404, ''); }
         if ((m = /^\/get_image\/user\/(\d+)_/.exec(p))) return send(200, face(+m[1]), 'image/svg+xml');
         if (/^\/get_image\/gallery\//.test(p)) return send(200, thumbnail(projects[5]), 'image/svg+xml');
         if (p === '/images/emoji/cat.png') return send(200, face(3), 'image/svg+xml');
         if ((m = /^\/internalapi\/asset\/([^/]+)\/get\/$/.exec(p))) return ASSETS[m[1]] ? send(200, ASSETS[m[1]], 'image/svg+xml') : send(404, '');
         if ((m = /^\/(\d+)$/.exec(p))) {
-            const x = projects.find(y => y.id === +m[1]);
+            const x = find(+m[1]);
             if (!x || u.searchParams.get('token') !== x.project_token) return send(403, {code: 'Forbidden'});
             if (x.id === OLD) return send(200, {objName: 'Stage', children: []});
             const project = structuredClone(SAMPLES[kindOf(x)]);
@@ -137,7 +141,14 @@ export const createMock = () => {
             const row = list => list.map(x => ({type: 'project', id: x.id, title: x.title, creator: x.author.username, love_count: x.stats.loves, thumbnail_url: ''}));
             return send(200, {community_featured_projects: row(projects.slice(20, 36)), community_most_loved_projects: row(sorted(projects, 'popular').slice(0, 16)), community_most_remixed_projects: row(projects.slice(40, 52)), community_newest_projects: row(projects.slice(0, 12)), community_featured_studios: [{type: 'gallery', id: 501, title: studio.title, thumbnail_url: ''}]});
         }
-        if ((m = /^\/projects\/(\d+)$/.exec(p))) { const x = projects.find(y => y.id === +m[1]); return x ? send(200, x) : send(404, {code: 'NotFound', message: ''}); }
+        if ((m = /^\/projects\/(\d+)$/.exec(p)) && q.method === 'PUT') {
+            const x = find(+m[1]), d = JSON.parse(body);
+            if (!token || x !== work) return send(403, {code: 'Forbidden'});
+            if (Object.values(d).some(v => v.includes('だめな言葉'))) return send(400, {code: 'BadRequest'});
+            Object.assign(work, d);
+            return send(200, work);
+        }
+        if ((m = /^\/projects\/(\d+)$/.exec(p))) { const x = find(+m[1]); return x ? send(200, x) : send(404, {code: 'NotFound', message: ''}); }
         if ((m = /^\/projects\/(\d+)\/remixes$/.exec(p))) return send(200, cut(projects.filter(x => x.remix.parent === +m[1])));
         if ((m = /^\/users\/([\w-]+)\/projects\/(\d+)\/comments(?:\/(\d+)\/replies)?$/.exec(p))) return send(200, cut(m[3] ? [...(+m[3] === 60001 ? [reply] : []), ...(state.replies || []).filter(x => x.parent_id === +m[3])] : listOf(`project${m[2]}`)));
         if ((m = /^\/studios\/(\d+)\/comments(?:\/(\d+)\/replies)?$/.exec(p))) return send(200, cut(m[2] ? [reply] : listOf(`studio${m[1]}`)));
@@ -151,7 +162,7 @@ export const createMock = () => {
             if (!m[2]) return send(200, me ? {...user(0), id: ACCOUNT.id, username: ACCOUNT.username} : user(i));
             // 本物と同じく、利用者の作品一覧には作者名が入らない
             const bare = x => ({...x, author: {...x.author, username: undefined}});
-            return send(200, cut(m[2] === 'projects' ? projects.filter(x => x.author.username === PEOPLE[i]).map(bare) : projects.slice(i * 3, i * 3 + 9).map(bare)));
+            return send(200, cut(me ? (m[2] === 'projects' ? [bare(work)] : []) : m[2] === 'projects' ? projects.filter(x => x.author.username === PEOPLE[i]).map(bare) : projects.slice(i * 3, i * 3 + 9).map(bare)));
         }
         return send(404, {code: 'NotFound'});
     });

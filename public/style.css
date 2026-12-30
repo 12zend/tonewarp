@@ -180,6 +180,13 @@ main { flex: 1; width: 100%; }
 .player { grid-area: player; min-width: 0; }
 .headline { grid-area: headline; min-width: 0; }
 .notes { grid-area: notes; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.notes-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.prose.empty { color: var(--graphite); }
+.edit-note:empty { display: none; }
+.edit-note { display: grid; gap: 8px; justify-items: start; padding: 0 20px; }
+.quote { width: 100%; padding-left: 16px; border-left: 1px solid var(--edge); font-size: 14px; }
+.notes .composer textarea { max-height: 60vh; }
+.notes .composer .row { padding-left: 0; }
 .notes .prose { margin-top: 6px; max-height: 24em; overflow-y: auto; scrollbar-width: thin; }
 .comments { grid-area: talk; margin-top: 32px; }
 .slot > .comments { margin-top: 0; }

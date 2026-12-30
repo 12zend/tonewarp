@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
-import {ACCOUNT, MUSIC, OLD} from '../tools/mock-scratch.mjs';
+import {ACCOUNT, MUSIC, OLD, OWN} from '../tools/mock-scratch.mjs';
 import {build} from '../tools/build-extension.mjs';
 import {install} from './chrome.mjs';
 import {boot} from './helper.mjs';
@@ -195,6 +195,34 @@ test('プロフィールのコメント: 読む / 返信 / 続き / 送る / 返
     const closed = b.$('.comments > .composer'); closed.querySelector('textarea').value = '届かない文'; closed.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
     await b.until(() => closed.querySelector('.form-error').textContent.includes('コメントが閉じられています')); assert.equal(closed.querySelector('textarea').value, '届かない文');
 });
+test('作品の文: 自分の作品だけに「編集」が出て、直すと Scratch の返した文になり、開き直しても古い文に戻らない', async () => {
+    const own = site.mock.state.own; own.description = '';
+    go('/projects/1001'); await b.until(() => b.$('.notes .prose')); assert.ok(b.$$('.notes .link').every(x => x.hidden), '人の作品');
+    go(`/projects/${OWN}`);
+    const [how, notes] = await b.until(() => { const l = b.$$('.notes .link'); return l.length === 2 && l.every(x => !x.hidden) && l; });
+    assert.equal(notes.closest('.notes > div').querySelector('.prose').textContent, 'まだ何も書いていません');
+    how.click();
+    const area = () => b.$('.notes textarea'), type = v => { area().value = v; area().dispatchEvent(new Event('input')); }, submit = () => b.$('.notes form').dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(area); assert.equal(area().value, '矢印キーで動きます。');
+    // やめても、書きかけは残る
+    type('書きかけ'); b.button('やめる').click(); assert.ok(!area() && b.$('.notes .prose').textContent === '矢印キーで動きます。');
+    how.click(); await b.until(area); assert.equal(area().value, '書きかけ'); assert.ok(b.$('.edit-note').textContent.includes('前の書きかけ'));
+    // 断られても残る
+    type('だめな言葉'); submit(); await b.until(() => b.$('.notes .form-error').textContent.includes('言い回し')); assert.equal(area().value, 'だめな言葉');
+    // 書いている間に、よそで直されていた
+    own.instructions = 'よそで直した文'; type('わたしの直し #pen'); submit();
+    await b.until(() => b.$('.quote')?.textContent === 'よそで直した文'); assert.equal(own.instructions, 'よそで直した文'); assert.equal(area().value, 'わたしの直し #pen');
+    // 別のページへ移っても残り、見たうえで保存すると置き換わる
+    go('/about'); go(`/projects/${OWN}`);
+    (await b.until(() => b.$$('.notes .link').find(x => !x.hidden))).click(); await b.until(area); assert.equal(area().value, 'わたしの直し #pen');
+    submit(); await b.until(() => own.instructions === 'わたしの直し #pen' && !area());
+    assert.ok(b.$('.notes .prose a[href="/explore?tag=pen"]'));
+    assert.deepEqual(site.mock.state.calls.filter(c => c.method === 'PUT' && c.path === `/projects/${OWN}`).map(c => Object.keys(JSON.parse(c.body))), [['instructions'], ['instructions']]);
+    // サーバーが覚えている古い文ではなく、直した後に読んだものが出る
+    const n = b.seen.length; go('/about'); go(`/projects/${OWN}`);
+    await b.until(() => b.$('.notes .prose')?.textContent === 'わたしの直し #pen'); assert.ok(b.seen.slice(n).some(x => x.startsWith(`GET /api/projects/${OWN}?after=`)));
+    const fresh = await (await fetch(`/api/projects/${OWN}`)).json(); assert.equal(fresh.instructions, 'わたしの直し #pen', 'ほかの人にも新しい文が出る');
+});
 test('トップ: 遊んだ後は、続き・フォロー中・好みに合うものが出る。出さないものを選べる', async () => {
     go('/');
     await b.until(() => b.$$('h2').some(x => x.textContent === '最近遊んだ作品') && b.$$('h2').some(x => x.textContent === 'フォロー中の新作'));
@@ -224,7 +252,8 @@ test('知らないページ / このサイトについて / ログアウト', as
 });
 test('tonewarp のサーバーには、読む通信しか行かない', () => {
     assert.ok(b.seen.length > 20 && ext.sent.length > 5 && b.seen.every(x => x.startsWith('GET ')), b.seen.filter(x => !x.startsWith('GET ')).join());
-    assert.ok(!b.seen.some(x => x.includes(ACCOUNT.username) || x.includes('/api/me')));
+    // 自分の作品を開くと、「次に遊ぶ」を探すために、ほかの作者と同じように名前が行く
+    assert.ok(!b.seen.some(x => (x.includes(ACCOUNT.username) && !x.startsWith(`GET /api/users/${ACCOUNT.username}/projects`)) || x.includes('/api/me')));
 });
 test('拡張機能: やめるとログアウトする / 古い版は入れ替えを頼む', async () => {
     const {account, openDialog} = await import('../public/js/account.js');

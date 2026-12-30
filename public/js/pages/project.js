@@ -7,7 +7,8 @@ import {config} from '../config.js';
 import {ago, count, failed, h, toast} from '../dom.js';
 import {nextTo} from '../feed.js';
 import {t} from '../i18n.js';
-import {plain} from '../richtext.js';
+import {describe} from '../describe.js';
+import {edits} from '../edits.js';
 import {createStage} from '../stage.js';
 import {store} from '../store.js';
 
@@ -33,8 +34,9 @@ export const project = ({params: [id], stage: make = createStage}) => {
     const el = h('div', {class: 'page project'}, h('div', {class: 'player'}, h('div', {class: 'stage-hold'})), h('header', {class: 'headline'}, h('h1', {class: 'display'}, t('loading'))));
     const undo = [];
     let gone = false;
-    const ready = get(`/projects/${id}`).then(p => {
+    const ready = get(`/projects/${id}`, {after: edits.after(id)}).then(d => {
         if (gone) return;
+        const p = edits.apply(id, d);
         document.title = `${titleOf(p)} - tonewarp`;
         const stage = make(p, {user: account.user, onstart: () => store.opened(p), ontime: secs => store.played(p, secs)});
         undo.push(stage.dispose);
@@ -49,11 +51,11 @@ export const project = ({params: [id], stage: make = createStage}) => {
             h('h1', {class: 'display'}, titleOf(p)),
             h('p', {class: 'meta'}, p.author && h('a', {class: 'author', href: `/users/${p.author.name}`}, face(p.author, 24), p.author.name), p.shared && h('time', {datetime: p.shared}, t('project.shared', {when: ago(p.shared)})), h('span', null, t('views.n', {n: count(p.views)})), h('span', null, t('remixes.n', {n: count(p.remixes)})), p.remixOf && h('a', {href: `/projects/${p.remixOf}`}, t('project.origin'))),
             h('div', {class: 'acts'}, love.el, fave.el, copy, h('a', {class: 'ghost', href: `${config.scratch}/projects/${p.id}`, target: '_blank', rel: 'noopener'}, t('project.scratch'))));
-        const text = (title, s) => s.trim() && h('div', null, h('h2', {class: 'label'}, title), h('p', {class: 'prose'}, plain(s)));
-        const notes = h('div', {class: 'notes'}, text(t('project.how'), p.instructions), text(t('project.notes'), p.notes));
+        const notes = describe(p);
+        undo.push(notes.dispose);
         const talk = comments('projects', id, {open: p.comments}), list = h('div', {class: 'stack'}, skeleton(4)), next = h('aside', {class: 'section next', 'aria-labelledby': 'next-title'}, h('h2', {class: 'label', id: 'next-title'}, t('project.next')), list);
         undo.push(talk.dispose);
-        el.replaceChildren(stage.el, headline, notes, talk.el, next);
+        el.replaceChildren(stage.el, headline, notes.el, talk.el, next);
         stage.layout();
         nextTo(p).then(l => { if (gone) return; if (l.length) list.replaceChildren(...l.slice(0, 8).map(c => card(c))); else next.remove(); }, () => { if (!gone) next.remove(); });
     }).catch(e => { if (!gone) el.replaceChildren(failed(e)); });

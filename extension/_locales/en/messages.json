@@ -9,7 +9,7 @@
     "message": "Let tonewarp act on Scratch for you?"
   },
   "ask_lede": {
-    "message": "When you press comment or love on tonewarp, this extension sends it straight from this browser to Scratch. Nothing is read or sent until you agree."
+    "message": "When you comment, love a project or edit the text of your own project on tonewarp, this extension sends it straight from this browser to Scratch. Nothing is read or sent until you agree."
   },
   "what_h": {
     "message": "What is used"
@@ -21,7 +21,7 @@
     "message": "What it is for"
   },
   "use": {
-    "message": "To send comments, loves, favorites and follows when you press them. To get who you follow, their new projects, and whether you have loved or favorited a project. It is not used for ads and is not sold."
+    "message": "When you press them, to send comments on projects, studios and profiles, loves, favorites and follows, and to replace the instructions and the notes and credits of your own projects. To get who you follow, their new projects, whether you have loved or favorited a project, and the current text of a project you edit. It is not used for ads and is not sold."
   },
   "where_h": {
     "message": "Where it goes"
@@ -87,7 +87,7 @@
     "message": "Access was not allowed, so nothing was read."
   },
   "done": {
-    "message": "Thank you. Press “ログイン” (log in) on the tonewarp page."
+    "message": "Thank you. Press “Log in” (ログイン) on the tonewarp page."
   },
   "stopped": {
     "message": "Disconnected. You are logged out of tonewarp."

@@ -3,12 +3,12 @@
 import {config} from './config.js';
 import {has, t} from './i18n.js';
 
-const failure = ({code, reason}) => Object.assign(new Error(code === 'rejected' ? t(has(`no.${reason}`) ? `no.${reason}` : 'no.other') : t(has(`ext.${code}`) ? `ext.${code}` : 'ext.broken')), {code, reason});
+const failure = ({code, reason, now}) => Object.assign(new Error(code === 'rejected' ? t(has(`no.${reason}`) ? `no.${reason}` : 'no.other') : t(has(`ext.${code}`) ? `ext.${code}` : 'ext.broken')), {code, reason, now});
 
 const version = () => document.documentElement.dataset.tonewarpConnect;
 export const hasExtension = () => config.demo || Number(version()) >= 2;
 /** 後から足した操作 → それができる版 */
-const SINCE = {profileComment: 3};
+const SINCE = {profileComment: 3, text: 3, describe: 3};
 /** ログイン情報をサーバーに渡していた頃の版。もう使わない */
 export const hasOldExtension = () => version() === '1';
 

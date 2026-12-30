@@ -26,6 +26,9 @@ export default {
     'project': '作品', 'project.shared': '{when}に共有', 'project.origin': 'リミックス元', 'project.copy': 'リンクをコピー', 'project.copied': 'リンクをコピーしました', 'project.copy.failed': 'コピーできませんでした。アドレスバーからコピーしてください',
     'project.scratch': 'Scratch で開く', 'project.how': '使い方', 'project.notes': 'メモとクレジット', 'project.next': '次に遊ぶ', 'mark.why': '「{what}」を付けるにはログインが必要です。',
 
+    'edit': '編集', 'edit.of': '{what}を編集', 'edit.save': '保存', 'edit.saving': '保存中', 'edit.cancel': 'やめる', 'edit.saved': 'Scratch に保存しました', 'edit.empty': 'まだ何も書いていません', 'edit.kept': '書きかけは残してあります。もう一度「編集」を押すと、続きから書けます',
+    'edit.restored': '前の書きかけを戻しました。', 'edit.reset': '書きかけを捨てて、Scratch の今の文に戻す', 'edit.clash': '書いている間に、Scratch のほうの文が変わりました。今の文は下のとおりです。このまま保存すると、上に書いたものに置き換わります。',
+
     'comments': 'コメント', 'comments.none': 'コメントはまだありません', 'comments.closed': 'ここではコメントが閉じられています。', 'comment.write': 'コメントを書く', 'comment.to': '{name} さんに返信', 'comment.reply': '返信', 'comment.replies': '返信 {n} 件を見る',
     'comment.send': '送信', 'comment.sending': '送信中', 'comment.sent': 'コメントを送信しました', 'comment.why': 'コメントは、あなたの Scratch アカウントから送信されます。', 'comment.as': '{name} として送信', 'comment.login': '送信にはログインが必要です',
 
@@ -65,7 +68,7 @@ export default {
     'ext.signedout': 'このブラウザーでは Scratch にログインしていません。Scratch でログインしてから、もう一度押してください。', 'ext.banned': 'このアカウントは Scratch で停止されています。', 'ext.consent': '拡張機能での確認がまだです。「ログイン」を押してください。', 'ext.declined': '接続していません。ログイン情報は使っていません。',
     'ext.gesture': '時間がたったので、送っていません。もう一度押してください。', 'ext.changed': 'Scratch のアカウントが変わっていたので、送っていません。名前を確かめて、もう一度押してください。', 'ext.limit': '続けて送りすぎです。少し待ってからもう一度お試しください。', 'ext.self': '自分はフォローできません。',
     'ext.denied': 'Scratch に断られました。このアカウントではできない操作かもしれません。', 'ext.busy': 'Scratch が混み合っています。少し待ってからもう一度お試しください。', 'ext.upstream': 'Scratch につながりませんでした。時間をおいてもう一度お試しください。', 'ext.offline': 'Scratch につながりませんでした。インターネットの接続を確かめてください。',
-    'ext.unsure': '返事がなく、Scratch に届いたか分かりません。送り直す前に、ページを読み込み直して確かめてください。', 'ext.old': '入っている拡張機能は古い版で、この操作はまだできません。新しい版に入れ替えてください。', 'ext.late': '拡張機能から返事がありません。ページを読み込み直してください。', 'ext.broken': '拡張機能がうまく動きませんでした。ページを読み込み直してください。',
+    'ext.unsure': '返事がなく、Scratch に届いたか分かりません。送り直す前に、ページを読み込み直して確かめてください。', 'ext.old': '入っている拡張機能は古い版で、この操作はまだできません。新しい版に入れ替えてください。', 'ext.notowner': 'あなたの作品ではないので、書き直せません。', 'ext.conflict': 'まだ保存していません。', 'ext.unfit': 'Scratch の不適切な言葉の検査に引っかかり、保存できませんでした。言い回しを変えてみてください。', 'ext.toolong': '5000文字までです。', 'ext.late': '拡張機能から返事がありません。ページを読み込み直してください。', 'ext.broken': '拡張機能がうまく動きませんでした。ページを読み込み直してください。',
 
     // Scratch がコメントを断った理由
     'no.other': 'Scratch がコメントを受け付けませんでした。', 'no.isEmpty': 'コメントが空です。', 'no.isFlood': '続けて送るには早すぎます。30秒ほど待ってください。', 'no.isBad': 'Scratch の不適切な言葉の検査に引っかかりました。言い回しを変えてみてください。', 'no.hasChatSite': '監視されていないチャットへのリンクは送れません。',

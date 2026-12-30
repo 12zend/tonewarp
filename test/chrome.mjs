@@ -15,7 +15,7 @@ export const settle = () => new Promise(r => setTimeout(r, 20));
  * @param {string} dir 組み立てた拡張機能
  * @param {string} fake 偽の Scratch の場所
  */
-export const install = (dir, fake, {site, at = site, cookies = {}, agreed = true, allow = true, stored = agreed ? {agreed: `2 ${site}`} : {}, granted = agreed, page: own} = {}) => {
+export const install = (dir, fake, {site, at = site, cookies = {}, agreed = true, allow = true, stored = agreed ? {agreed: `3 ${site}`} : {}, granted = agreed, page: own} = {}) => {
     const inbox = [], opened = [], sent = [], readCookies = [], heard = {}, short = {}, rules = [];
     const x = {inbox, opened, sent, readCookies, stored, short, cookies, granted, active: true, closed: 0, offline: false};
     const read = f => fs.readFileSync(path.join(dir, f), 'utf8'), words = JSON.parse(read('_locales/ja/messages.json'));

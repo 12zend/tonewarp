@@ -29,13 +29,20 @@ export class Cache {
      * @param {string} key
      * @param {{fresh: number, stale: number}} ttl ms。fresh を過ぎたら裏で取り直し、fresh + stale を過ぎたら待つ
      * @param {() => Promise<any>} load
-     * @param {{share?: boolean}} [opt] share: 誰が見てもよい内容 (文字列) だけ true にする
+     * @param {{share?: boolean, since?: number}} [opt] share: 誰が見てもよい内容 (文字列) だけ true にする / since: この時刻より前に読んだものは使わない
      */
-    async get (key, ttl, load, {share = false} = {}) {
+    async get (key, ttl, load, {share = false, since = 0} = {}) {
         const {fresh, stale} = ttl, keep = share && this.shared ? fresh + stale : 0;
         let hit = this.map.get(key);
+        if (hit && hit.at < since) {
+            const old = hit;
+            hit = keep ? await this.shared.get(key) : null;
+            if (hit?.at >= since) { this.put(key, hit.value, hit.at); return hit.value; }
+            return this.load(key, load, keep).catch(e => { if (e.status >= 400 && e.status < 500 && e.status !== 429) throw e; return old.value; });
+        }
         if (hit) { this.map.delete(key); this.map.set(key, hit); } else if (keep) {
             hit = await this.shared.get(key);
+            if (hit?.at < since) hit = null;
             if (hit) this.put(key, hit.value, hit.at);
         }
         if (!hit) return this.load(key, load, keep);

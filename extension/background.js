@@ -2,7 +2,7 @@
 // ログイン情報は、どのサーバーにもページにも渡さない。できることは、下の READS と WRITES に書いたものだけ
 const ORIGIN = '__ORIGIN__';
 /** 同意した内容。相手か、扱うもの・使い道が変わったら、もう一度聞く (panel.js と同じ値) */
-const TERMS = `2 ${ORIGIN}`;
+const TERMS = `3 ${ORIGIN}`;
 const SITE = 'https://scratch.mit.edu', API = 'https://api.scratch.mit.edu';
 const SCRATCH = {origins: [`${SITE}/*`, `${API}/*`]};
 
@@ -42,7 +42,8 @@ const request = async (url, {method = 'GET', token, json, html = false} = {}) =>
     if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) throw new Refused('denied');
     if (res.status === 429) throw new Refused('busy');
     if (res.status >= 500) throw new Refused('upstream');
-    return {status: res.status, body};
+    // Scratch の時計での時刻。秒までしか書いていないので、その秒の終わりにする
+    return {status: res.status, body, at: (Date.parse(res.headers.get('date')) || Date.now()) + 999};
 };
 
 /** 今のログインの持ち主と、操作に要る合言葉。1分だけメモリーに置く */
@@ -56,6 +57,13 @@ const session = async fresh => {
     return known = {id: Number(u.id) || null, name: u.username, token: u.token, at: Date.now()};
 };
 
+/** 作品の今の文。自分の作品かどうかは、Scratch の返事で確かめる */
+const textOf = async (n, s) => {
+    const {body} = await request(`${API}/projects/${n}`, {token: s.token});
+    if (Number(body?.id) !== n) throw new Refused('upstream');
+    if (body.author?.username !== s.name && !(s.id && Number(body.author?.id) === s.id)) throw new Refused('notowner');
+    return {instructions: String(body.instructions ?? ''), description: String(body.description ?? '')};
+};
 const READS = {
     me: async () => { const {id, name} = await session(true); return {id, name}; },
     /** フォロー中の人の新作 */
@@ -79,7 +87,9 @@ const READS = {
         const n = idOf(project), s = await session();
         const [love, fave] = await Promise.all(['loves', 'favorites'].map(k => request(`${API}/projects/${n}/${k}/user/${s.name}`, {token: s.token})));
         return {love: love.body?.userLove === true, fave: fave.body?.userFavorite === true};
-    }
+    },
+    /** 書き直す前の、自分の作品の文 */
+    text: async ({project}) => { const n = idOf(project); return textOf(n, await session()); }
 };
 
 /** 好き・お気に入り。Scratch での綴りは loves / favorites、応答は userLove / userFavorite */
@@ -135,6 +145,24 @@ const WRITES = {
             if (status >= 400) throw new Refused('rejected', {reason: status === 404 ? 'isDisallowed' : 'error'});
             // 受け取られたのに返事が読めない。もう一度送ると、2つになるかもしれない
             throw new Refused('unsure');
+        };
+    },
+    /**
+     * 自分の作品の「使い方」(instructions) か「メモとクレジット」(description) を書き換える。ほかの項目は送らない。
+     * before は、書き始めたときの文。今の文と違えば、送らずに今の文を返す
+     */
+    describe: ({project, field, text, before}) => {
+        const n = idOf(project);
+        if (!['instructions', 'description'].includes(field) || typeof text !== 'string' || typeof before !== 'string') bad();
+        if (text.length > 5000) throw new Refused('toolong');
+        return async s => {
+            const now = (await textOf(n, s))[field];
+            if (now !== before) throw new Refused('conflict', {now});
+            const {status, body, at} = await request(`${API}/projects/${n}`, {method: 'PUT', token: s.token, json: {[field]: text}});
+            if (status === 400) throw new Refused('unfit');
+            if (status >= 400) throw new Refused('upstream');
+            if (typeof body?.[field] !== 'string') throw new Refused('unsure');
+            return {text: body[field], at};
         };
     }
 };

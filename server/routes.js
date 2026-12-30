@@ -26,12 +26,13 @@ export const routes = ({cache, up, config, now}) => {
     const text = (q, name) => (q.get(name) || '').normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 100);
     const enc = encodeURIComponent;
     /** 公開情報を、整えた後の JSON 文字列で覚える。share: Cloudflare の実行環境どうしで分け合う */
-    const keep = (key, fresh, stale, path, make, share = true) => cache.get(key, {fresh, stale}, async () => JSON.stringify(make(await up.get('api', path))), {share});
+    const keep = (key, fresh, stale, path, make, share = true, since = 0) => cache.get(key, {fresh, stale}, async () => JSON.stringify(make(await up.get('api', path))), {share, since});
     const page = (list, from) => ({items: list.items, next: list.raw >= PAGE ? from + PAGE : null});
     /** 1ページ分。続きがあるかは、整える前の件数で決める */
     const pageOf = (make, from) => raw => page({items: make(raw), raw: Array.isArray(raw) ? raw.length : 0}, from);
 
-    const projectOf = async n => JSON.parse(await keep(`p:${n}`, 2 * MIN, 6 * HOUR, `/projects/${n}`, shape.project));
+    /** since: 文を直した人が、直す前の覚え書きを見ないようにする */
+    const projectOf = async (n, since) => JSON.parse(await keep(`p:${n}`, 2 * MIN, 6 * HOUR, `/projects/${n}`, shape.project, true, since));
 
     const comments = (kind, base) => async ({args, query}) => {
         const from = offset(query), b = await base(args.id);
@@ -53,7 +54,7 @@ export const routes = ({cache, up, config, now}) => {
             return keep(`e:${lang}:${mode}:${from}:${tag.toLowerCase()}`, 5 * MIN, 12 * HOUR, `/explore/projects?limit=${PAGE}&offset=${from}&language=${lang}&mode=${mode}&q=${enc(tag)}`, pageOf(shape.cards, from));
         }, {keep: 180}],
         [at('/featured'), () => keep('featured', 10 * MIN, 24 * HOUR, '/proxy/featured', shape.featured), {keep: 300}],
-        [at('/projects/:id'), async ({args}) => projectOf(args.id), {keep: 60}],
+        [at('/projects/:id'), async ({args, query}) => { const n = Number(query.get('after')); return projectOf(args.id, n > 0 ? Math.min(n, now()) : 0); }, {keep: 60}],
         // 作品の中身を取るための札。数分で切れるので覚えさせない
         [at('/projects/:id/token'), async ({args}) => {
             const p = await cache.get(`t:${args.id}`, {fresh: 30e3, stale: 0}, () => up.get('api', `/projects/${args.id}`));

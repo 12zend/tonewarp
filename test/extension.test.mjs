@@ -6,7 +6,7 @@ import path from 'node:path';
 import {after, before, beforeEach, test} from 'node:test';
 import zlib from 'node:zlib';
 import {build, FILES} from '../tools/build-extension.mjs';
-import {ACCOUNT} from '../tools/mock-scratch.mjs';
+import {ACCOUNT, OWN} from '../tools/mock-scratch.mjs';
 import {pack} from '../tools/package-extension.mjs';
 import {ACCESS, install, settle} from './chrome.mjs';
 import {boot} from './helper.mjs';
@@ -73,6 +73,28 @@ test('プロフィールのコメント: 断り方がいろいろでも読み取
     // 作品へのコメントと合わせて数える
     x.short.sent = [...Array.from({length: 10}, () => ({action: 'comment', at: Date.now() - 12e4})), ...Array.from({length: 10}, () => ({action: 'comment', at: Date.now() - 13e4}))];
     assert.equal((await say()).code, 'limit');
+});
+test('作品の文: 自分の作品だけ、直した欄だけを送り、Scratch が返した文を返す', async () => {
+    const x = load(), own = site.mock.state.own, a = {as, project: OWN, field: 'instructions'};
+    const now = (await x.call('text', {project: OWN})).data; assert.deepEqual(now, {instructions: own.instructions, description: own.description});
+    const {data} = await x.call('describe', {...a, text: '新しい使い方\n2行目', before: now.instructions});
+    assert.equal(data.text, '新しい使い方\n2行目'); assert.ok(Math.abs(data.at - Date.now()) < 5000);
+    const [c] = writes(); assert.deepEqual([c.method, c.path, JSON.parse(c.body), c.headers['x-token']], ['PUT', `/projects/${OWN}`, {instructions: '新しい使い方\n2行目'}, ACCOUNT.token]);
+    assert.equal(own.description, now.description);
+    assert.equal((await x.call('describe', {as, project: OWN, field: 'description', text: '', before: now.description})).data.text, '', '空にもできる');
+});
+test('作品の文: 人の作品・変わっていた文・長すぎ・知らない欄は、送らない', async () => {
+    const x = load(), own = site.mock.state.own; own.instructions = 'もとの文';
+    const say = (more, text = '直した文') => x.call('describe', {as, project: OWN, field: 'instructions', text, before: 'もとの文', ...more});
+    assert.equal(await code(x.call('text', {project: 1001})), 'notowner'); assert.equal(await code(say({project: 1001})), 'notowner');
+    own.instructions = 'ほかの所で直した文'; assert.deepEqual((await say()).error, {code: 'conflict', now: 'ほかの所で直した文'}); own.instructions = 'もとの文';
+    assert.equal(await code(say({}, 'あ'.repeat(5001))), 'toolong');
+    for (const more of [{field: 'title'}, {field: 'visibility'}, {field: '__proto__'}, {text: 5}, {before: undefined}, {project: '1201'}]) assert.equal(await code(say(more)), 'input', JSON.stringify(more));
+    assert.equal(await code(say({as: 'someone_else'})), 'changed'); x.active = false; assert.equal(await code(say()), 'gesture'); x.active = true;
+    assert.equal(writes().length, 0);
+    assert.equal(await code(say({}, 'だめな言葉')), 'unfit');
+    site.mock.state.fail.push({path: `/projects/${OWN}`, status: 200, body: {id: 5}, times: 1}); assert.equal(await code(say()), 'upstream');
+    assert.equal(own.instructions, 'もとの文');
 });
 test('好き・お気に入り・フォロー・フォロー中の新作', async () => {
     const x = load();
@@ -158,7 +180,7 @@ test('自動の接続や、押していないとき、ログイン以外では�
     assert.deepEqual([x.opened.length, x.sent.length], [0, 0]);
 });
 test('前の版 (ログインをサーバーに渡す内容) への同意や、別のサイトへの同意は使わない', async () => {
-    for (const agreed of [`1 ${site.base}`, '2 https://old.example']) {
+    for (const agreed of [`1 ${site.base}`, `2 ${site.base}`, '3 https://old.example']) {
         const x = load({stored: {agreed}, granted: true});
         assert.equal((await x.call('me')).waiting, true); assert.equal(x.sent.length, 0);
     }
@@ -196,7 +218,7 @@ test('ストアの条件: 文言の長さ・アイコンの大きさ・同意し
     for (const m of [ja, en]) { assert.ok(m.name.message.length <= 75); assert.ok(m.description.message.replace(new URL(site.base).host, 'tonewarp.kobajin.com').length <= 132); }
     for (const [, k] of read('panel.html').toString().matchAll(/data-t="(\w+)"/g)) assert.ok(ja[k], k);
     for (const n of [16, 32, 48, 128]) assert.deepEqual([read(`icons/${n}.png`).readUInt32BE(16), read(`icons/${n}.png`).readUInt32BE(20)], [n, n]);
-    assert.ok(read('panel.js').includes(`TERMS = '2 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `2 ${ORIGIN}`'));
+    assert.ok(read('panel.js').includes(`TERMS = '3 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `3 ${ORIGIN}`'));
     for (const f of FILES) if (!f.endsWith('.png')) assert.ok(!/__(ORIGIN|HOST|MATCH)__/.test(read(f)), f);
 });
 test('提出用の ZIP: 一番上に manifest があり、元のファイルと同じ中身が入る', () => {
