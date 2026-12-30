@@ -23,6 +23,7 @@ export const browse = async (site, at = '/') => {
     for (const k of ['innerWidth', 'innerHeight', 'scrollY', 'devicePixelRatio']) Object.defineProperty(globalThis, k, {get: () => w[k], configurable: true});
     set('window', globalThis); set('confirm', () => true);
     w.Element.prototype.scrollIntoView = () => {};
+    w.matchMedia ||= () => ({matches: false, addEventListener () {}});
     // 描画はしないので、WebGL2 はあることにだけする
     const gpu = {on: true};
     w.HTMLCanvasElement.prototype.getContext = kind => (kind === 'webgl2' && gpu.on ? {getExtension: () => null} : null);

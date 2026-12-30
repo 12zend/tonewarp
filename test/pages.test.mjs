@@ -211,3 +211,9 @@ test('拡張機能: やめるとログアウトする / 古い版は入れ替え
     document.documentElement.dataset.tonewarpConnect = '1';
     openDialog(); assert.ok(b.$('dialog').textContent.includes('拡張機能を新しくしてください')); b.$('dialog').close();
 });
+test('表示の設定: 配色を選ぶと、すぐ伝わって残る', () => {
+    let told = 0; addEventListener('tonewarp:theme', () => told++);
+    b.button('ダーク').click();
+    assert.deepEqual([localStorage.getItem('tonewarp:theme'), told, b.button('ダーク').getAttribute('aria-pressed'), b.button('ライト').getAttribute('aria-pressed')], ['dark', 1, 'true', 'false']);
+    b.button('端末に合わせる').click(); assert.equal(localStorage.getItem('tonewarp:theme'), null);
+});

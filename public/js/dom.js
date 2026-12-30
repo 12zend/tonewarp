@@ -21,8 +21,8 @@ export const add = (el, children) => {
     return el;
 };
 
-const ICONS = {search: 'M11 4 A7 7 0 1 0 11 18 A7 7 0 1 0 11 4 Z M16 16 L20.5 20.5', up: 'M12 19 V6 M6 12 L12 6 L18 12'};
-/** 飾りのアイコン。検索の入力欄だけで使い、ほかのボタンは文字だけにする。意味は隣の文字か aria-label で伝える */
+const ICONS = {search: 'M11 4 A7 7 0 1 0 11 18 A7 7 0 1 0 11 4 Z M16 16 L20.5 20.5', up: 'M12 19 V6 M6 12 L12 6 L18 12', look: 'M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 Z M12 4 V20 M12 8 H19 M12 12 H20 M12 16 H19'};
+/** 飾りのアイコン。検索の入力欄と、文字の入らない狭い画面の上の帯だけで使い、ほかは文字だけにする。意味は隣の文字か aria-label で伝える */
 export const icon = name => {
     const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path');
     s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', `icon i-${name}`); s.setAttribute('aria-hidden', 'true');

@@ -1,11 +1,17 @@
-/* 白い紙・黒い文字・細い線だけで組む。色を持つのは Scratch の作品の絵だけ。
+/* 白い紙・黒い文字・細い線だけで組む。暗いほうは、同じ役割の色を入れ替えただけのもの。色を持つのは Scratch の作品の絵だけ。
    黒く塗るボタン (.go) は、1つの画面に1つまで。角は、操作するものが丸、絵が 6px */
 :root {
   --obsidian: #000; --graphite: #666; --smoke: #8f8f8f; --paper: #fff; --ash: #f1f1f1; --hairline: #0000001f; --whisper: #0000000a;
+  --edge: #0000004d; --press: #262626; --select: #0000001f; --veil: rgb(255 255 255 / .82);
   --pill: 9999px; --card: 6px; --shadow: rgb(0 0 0 / .02) 0 4px 6px 0, rgb(0 0 0 / .05) 0 0 2px 0;
   --wide: 1200px; --side: 24px; --section: 64px;
   --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "Yu Gothic", Meiryo, sans-serif;
   color-scheme: light;
+}
+:root[data-theme=dark] {
+  --obsidian: #f3f3f3; --graphite: #a6a6a6; --smoke: #757575; --paper: #111; --ash: #232323; --hairline: #ffffff2b; --whisper: #ffffff14;
+  --edge: #ffffff66; --press: #d4d4d4; --select: #ffffff40; --veil: rgb(0 0 0 / .72); --shadow: 0 0 0 0 transparent;
+  color-scheme: dark;
 }
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -19,7 +25,7 @@ button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--obsidian); outline-offset: 2px; }
 main:focus, .stage:focus { outline: none; }
-::selection { background: #0000001f; }
+::selection { background: var(--select); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: fixed; left: 12px; top: -80px; z-index: 30; padding: 8px 20px; border: 1px solid var(--obsidian); border-radius: var(--pill); background: var(--paper); font-size: 14px; }
 .skip:focus { top: 12px; }
@@ -38,16 +44,16 @@ main:focus, .stage:focus { outline: none; }
 /* 操作するもの */
 .btn, .ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 7px 20px; border: 1px solid transparent; border-radius: var(--pill); background: transparent; font-size: 14px; line-height: 1.5; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .btn { border-color: var(--hairline); }
-.btn:hover:not(:disabled) { box-shadow: var(--shadow); border-color: #0000004d; }
+.btn:hover:not(:disabled) { box-shadow: var(--shadow); border-color: var(--edge); }
 .btn:disabled { color: var(--smoke); cursor: default; }
 .btn[aria-pressed=true], .btn[aria-current] { background: var(--ash); border-color: var(--obsidian); }
 .btn.go { background: var(--obsidian); border-color: var(--obsidian); color: var(--paper); }
-.btn.go:hover:not(:disabled) { background: #262626; border-color: #262626; box-shadow: none; }
+.btn.go:hover:not(:disabled) { background: var(--press); border-color: var(--press); box-shadow: none; }
 .btn.go:disabled { background: var(--ash); border-color: var(--ash); color: var(--graphite); }
 .btn.wide { width: 100%; }
 .ghost { padding: 7px 14px; }
 .ghost:hover { background: var(--whisper); }
-.ghost[aria-current] { background: var(--ash); }
+.ghost[aria-current], .ghost[aria-pressed=true] { background: var(--ash); }
 .link { padding: 4px 0; border: 0; background: none; font-size: 14px; line-height: 1.5; color: var(--graphite); text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 4px; }
 .link:hover { color: var(--obsidian); text-decoration-color: currentColor; }
 .fine .link { padding: 0; }
@@ -78,6 +84,9 @@ main:focus, .stage:focus { outline: none; }
 .menu summary span:last-child { max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
 .menu-body { position: absolute; right: 0; top: calc(100% + 6px); min-width: 180px; padding: 8px; border: 1px solid var(--hairline); border-radius: 24px; background: var(--paper); }
 .menu-body .ghost { width: 100%; justify-content: flex-start; }
+.menu-body .label { padding: 6px 14px; }
+.menu-body [role=group] + [role=group] { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.menu .icon { display: none; }
 .demo, .noscript { padding: 6px var(--side); text-align: center; font-size: 13px; color: var(--graphite); }
 
 /* ページ */
@@ -104,12 +113,12 @@ main { flex: 1; width: 100%; }
 .prompt input { height: 100%; padding: 0 60px 0 52px; }
 .prompt > .icon { left: 20px; }
 .prompt button { position: absolute; right: 7px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--obsidian); color: var(--paper); }
-.prompt button:hover { background: #262626; }
+.prompt button:hover { background: var(--press); }
 
 /* 作品の見出し。絵の下か横に、文字をそのまま置く */
 .thumb { position: relative; aspect-ratio: 4 / 3; border-radius: var(--card); overflow: hidden; background: var(--ash); }
 .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* 白い絵が紙に溶けないように */
+/* 白い絵や黒い絵が紙に溶けないように */
 .thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--hairline); }
 .card { position: relative; min-width: 0; }
 .card-body { min-width: 0; }
@@ -182,7 +191,7 @@ main { flex: 1; width: 100%; }
 /* どんな色の作品の上でも見えるように、ボタンに白い縁を付ける */
 .start { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; padding: 0; border: 0; background: none; }
 .start .btn.go, .start .btn.go:hover:not(:disabled) { min-height: 48px; padding: 11px 32px; font-size: 16px; box-shadow: 0 0 0 3px var(--paper); }
-.start:hover .btn.go { background: #262626; }
+.start:hover .btn.go { background: var(--press); }
 .start:focus-visible { outline: none; } .start:focus-visible .btn { outline: 2px solid var(--obsidian); outline-offset: 5px; }
 .official { width: 100%; aspect-ratio: 485 / 402; border: 0; display: block; background: #fff; }
 .is-official .stage-bar, .is-official .pads { display: none; }
@@ -195,8 +204,8 @@ main { flex: 1; width: 100%; }
 .pads button:active { background: var(--ash); border-color: var(--obsidian); }
 .pads .wide { flex: 2; font-size: 14px; }
 
-/* 再生画面の中 (大きさは Scratch の座標のまま、まとめて拡大する)。変数の表示は Scratch の見た目に合わせる */
-.layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; color: #3f475a; font-size: 12px; line-height: 1.4; }
+/* 再生画面の中 (大きさは Scratch の座標のまま、まとめて拡大する)。変数の表示は Scratch の見た目に合わせ、配色を変えても変えない */
+.layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; color-scheme: light; color: #3f475a; font-size: 12px; line-height: 1.4; }
 .ask { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border: 1px solid var(--hairline); border-radius: 24px; background: var(--paper); }
 .ask label { flex: 1 0 100%; padding: 0 8px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; } .ask label:empty { display: none; }
 .ask input { flex: 1; min-width: 0; height: 38px; padding: 0 16px; border: 1px solid var(--hairline); border-radius: var(--pill); background: none; font-size: 16px; }
@@ -235,7 +244,7 @@ main { flex: 1; width: 100%; }
 
 /* ログイン・知らせ */
 .dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 32px; border: 1px solid var(--hairline); border-radius: 24px; background: var(--paper); color: inherit; font-size: 16px; }
-.dialog::backdrop { background: rgb(255 255 255 / .82); }
+.dialog::backdrop { background: var(--veil); }
 .dialog h2 { font-size: 22px; line-height: 1.4; font-weight: 500; padding-right: 72px; }
 .dialog h2 + p { margin-top: 6px; color: var(--graphite); }
 .dialog h3 { font-weight: 500; }
@@ -286,7 +295,7 @@ code { padding: 2px 6px; border-radius: 4px; background: var(--ash); font: 14px/
   .tools { gap: 4px; }
   .search { display: none; } .to-search { display: inline-flex; }
   [data-page=home] .to-search, [data-page=search] .to-search { display: none; }
-  .menu summary span:last-child { display: none; } .menu summary { padding: 7px; }
+  .menu summary span:last-child { display: none; } .menu summary { padding: 7px; } .menu .icon { display: block; }
   .opening { padding-top: 16px; gap: 20px; }
   .hero { padding: 32px 0 0; gap: 20px; }
   /* ジャンルは1列に並べ、横に送る */
@@ -314,5 +323,5 @@ code { padding: 2px 6px; border-radius: 4px; background: var(--ash); font: 14px/
   #top nav a[href="/history"] { display: none; }
 }
 /* 指で押すときは、見た目を変えすぎない範囲で大きくする */
-@media (pointer: coarse) { .btn, .ghost { min-height: 44px; } .to-search { min-width: 44px; } .link { padding: 10px 0; } .fine .link { padding: 0; } .foot a { padding: 9px 0; } }
+@media (pointer: coarse) { .btn, .ghost { min-height: 44px; } .to-search, .menu summary { min-width: 44px; } .link { padding: 10px 0; } .fine .link { padding: 0; } .foot a { padding: 9px 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; scroll-behavior: auto !important; } }
