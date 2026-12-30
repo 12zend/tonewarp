@@ -56,7 +56,7 @@ main:focus, .stage:focus { outline: none; }
 .btn.wide { width: 100%; }
 /* 絵だけのボタン */
 .tool { width: 44px; padding: 0; }
-.btn.tool { width: 52px; min-height: 40px; }
+.btn.tool { width: 48px; min-height: 40px; }
 .i-flag, .i-halt { width: 24px; height: 24px; }
 .i-flag, .i-halt, .mark[aria-pressed=true] .icon { fill: currentColor; }
 .tool:disabled .icon { opacity: .4; }
@@ -178,8 +178,10 @@ main { flex: 1; width: 100%; }
 /* 画面の左上に旗と停止、右上に作品への操作 */
 .player { grid-area: player; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tools acts" "screen screen" "bar bar" "pads pads" "extra extra"; column-gap: 12px; }
 .stage-tools { grid-area: tools; align-self: end; display: flex; gap: 6px; min-height: 40px; }
-.player > .acts { grid-area: acts; justify-content: flex-end; gap: 6px; margin: 0; }
-.player > .acts .btn { padding: 7px 14px; } .player > .acts .ghost { padding: 7px 9px; }
+.player > .acts { grid-area: acts; justify-content: flex-end; gap: 4px; }
+/* 日本語でも1行に収まる幅 */
+.player > .acts .btn { padding: 7px 14px; } .player > .acts .mark { gap: 6px; padding: 7px 12px; } .player > .acts .ghost { padding: 7px; }
+.mark .icon { width: 18px; height: 18px; }
 .stage-wrap, .stage-hold { grid-area: screen; margin-top: 12px; }
 .headline { grid-area: headline; min-width: 0; }
 .notes { grid-area: notes; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
@@ -350,7 +352,7 @@ code { padding: 2px 6px; border-radius: 4px; background: var(--ash); font: 14px/
   .project { gap: 24px; padding-top: 0; }
   /* 狭いと右上に入りきらないので、作品への操作は画面の下に置く */
   .player { grid-template-areas: "tools tools" "screen screen" "bar bar" "pads pads" "extra extra" "acts acts"; }
-  .player > .acts { justify-content: flex-start; margin-top: 16px; }
+  .player > .acts { justify-content: flex-start; gap: 6px; margin-top: 16px; }
   .comments, .next { margin-top: 16px; }
   .meter { margin-left: 0; flex-basis: 100%; }
   .dialog { padding: 24px 20px; } .dialog-close { top: 20px; right: 10px; }
