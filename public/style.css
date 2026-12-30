@@ -57,8 +57,8 @@ main:focus, .stage:focus { outline: none; }
 /* 絵だけのボタン */
 .tool { width: 44px; padding: 0; }
 .btn.tool { width: 48px; min-height: 40px; }
-.i-flag, .i-halt { width: 24px; height: 24px; }
-.i-flag, .i-halt, .mark[aria-pressed=true] .icon { fill: currentColor; }
+.i-flag, .i-pause, .i-play, .i-halt { width: 24px; height: 24px; }
+.i-flag, .i-pause, .i-play, .i-halt, .mark[aria-pressed=true] .icon { fill: currentColor; }
 .tool:disabled .icon { opacity: .4; }
 .shade .icon { stroke-width: 2; }
 :root:not([data-theme=dark]) .shade .i-sun, [data-theme=dark] .shade .i-moon { display: none; }
@@ -175,9 +175,12 @@ main { flex: 1; width: 100%; }
 /* 作品のページ */
 .project { display: grid; grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); grid-template-areas: "player notes" "headline notes" "talk next"; grid-template-rows: auto 1fr auto; gap: 32px; align-items: start; padding-top: 8px; }
 .project > .notice { grid-column: 1 / -1; }
-/* 画面の左上に旗と停止、右上に作品への操作 */
+/* 画面の左上に旗・一時停止・停止・音量、右上に作品への操作 */
 .player { grid-area: player; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tools acts" "screen screen" "bar bar" "pads pads" "extra extra"; column-gap: 12px; }
-.stage-tools { grid-area: tools; align-self: end; display: flex; gap: 6px; min-height: 40px; }
+.stage-tools { grid-area: tools; align-self: end; display: flex; align-items: center; gap: 6px; min-height: 40px; }
+.volume { display: flex; align-items: center; }
+.volume .tool { width: 40px; }
+.volume input { width: 80px; height: 24px; margin: 0; accent-color: var(--obsidian); cursor: pointer; }
 .player > .acts { grid-area: acts; justify-content: flex-end; gap: 4px; }
 /* 日本語でも1行に収まる幅 */
 .player > .acts .btn { padding: 7px 14px; } .player > .acts .mark { gap: 6px; padding: 7px 12px; } .player > .acts .ghost { padding: 7px; }

@@ -1,15 +1,19 @@
 // 絵と音の代わりに何もしない Player。作品そのものは本物の ttw で動く
 import {Core} from '../public/vendor/ttw/web/core.js';
+import {Pacer} from '../public/vendor/ttw/web/pace.js';
 
 export class Player {
     static async load (module, files, canvas, opt = {}) {
         const p = new Player();
         let from = 0;
-        p.core = await Core.load(module, files.get('project.json'), {js_now: () => Date.now(), js_elapsed: s => (s ? (from = performance.now(), 0) : performance.now() - from), js_ask: (at, n, show) => opt.ask(show ? p.core.text(at, n) : null)});
+        // 時計だけ本物を使う。進めるのはテスト
+        p.pacer = new Pacer({}); p.pacer.dispose(); p.pacer.cost = 1; p.pacer.stop = () => { p.playing = false; };
+        p.sound = []; p.audio = {destination: 'speaker', createGain: () => (p.out = {gain: {value: 1}, connect () {}}), suspend: async () => { p.sound.push('suspend'); }, resume: async () => { p.sound.push('resume'); }};
+        p.core = await Core.load(module, files.get('project.json'), {js_now: () => p.pacer.now(), js_elapsed: s => (s ? (from = performance.now(), 0) : performance.now() - from), js_ask: (at, n, show) => opt.ask(show ? p.core.text(at, n) : null)});
         p.canvas = canvas; p.width = p.core.info.width; p.height = p.core.info.height; p.pointer = [0, 0]; p.files = files; p.log = [];
         p.core.info.costumes.forEach((_, i) => p.core.rt.set_skin(i, 48, 48, 24, 24, 1, 1));
         p.core.rt.ready();
-        p.pacer = {cost: 1}; p.renderer = {invalidate () {}};
+        p.renderer = {invalidate () {}};
         Player.last = p;
         return p;
     }

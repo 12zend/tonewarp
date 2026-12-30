@@ -36,7 +36,7 @@ export default {
     'comments': 'コメント', 'comments.none': 'コメントはまだありません', 'comments.closed': 'ここではコメントが閉じられています。', 'comment.write': 'コメントを書く', 'comment.to': '{name} さんに返信', 'comment.reply': '返信', 'comment.replies': '返信 {n} 件を見る',
     'comment.send': '送信', 'comment.sending': '送信中', 'comment.sent': 'コメントを送信しました', 'comment.why': 'コメントは、あなたの Scratch アカウントから送信されます。', 'comment.as': '{name} として送信', 'comment.login': '送信にはログインが必要です',
 
-    'stage': '再生画面', 'stage.wait': '準備中', 'stage.assets': '素材を読み込み中 {n} / {all}', 'stage.build': '組み立て中', 'stage.start': '始める', 'stage.again': '旗 (最初から始める)', 'stage.stop': '止める', 'stage.full': '全画面', 'stage.answer': '答え', 'stage.reply': '答える',
+    'stage': '再生画面', 'stage.wait': '準備中', 'stage.assets': '素材を読み込み中 {n} / {all}', 'stage.build': '組み立て中', 'stage.start': '始める', 'stage.again': '旗 (最初から始める)', 'stage.stop': '止める', 'stage.pause': '一時停止 (Alt+X)', 'stage.resume': '再開 (Alt+X)', 'stage.paused': '一時停止中', 'stage.volume': '音量', 'stage.mute': '音を消す', 'stage.unmute': '音を戻す', 'stage.full': '全画面', 'stage.answer': '答え', 'stage.reply': '答える',
     'stage.key': '{key}キー', 'key.left': '左', 'key.up': '上', 'key.down': '下', 'key.right': '右', 'key.space': 'スペース', 'stage.built': '組み立て {ms} ms', 'stage.meter': '{fps} fps ・ 1フレーム {ms} ms ・ {built}',
     'stage.official': '公式プレイヤーで開く', 'stage.official.title': '{title} (Scratch 公式プレイヤー)', 'stage.official.on': 'Scratch の公式プレイヤーで表示しています。表示されないときは、{link}ください。', 'stage.official.link': 'Scratch で開いて',
     'stage.no.gpu': 'このブラウザーでは WebGL2 が使えないため、作品を表示できません。設定で「ハードウェア アクセラレーション」をオンにすると動くことがあります。', 'stage.no.project': 'この作品は動かせません。非公開か、削除されたのかもしれません。',

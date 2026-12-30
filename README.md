@@ -97,9 +97,10 @@ Node のサーバーと比べて弱くなること:
 | `public/js/text/` | 画面の文。日本語と英語。足りない鍵があるとテストが落ちる |
 | `public/js/boot.js` | 描く前に、配色と言語を決める |
 | `public/_headers` | Pages が画面のファイルに付けるヘッダー。`npm run headers` で作り直す |
+| `public/js/hold.js` | 一時停止と全体の音量。同梱した ttw は変えずに、外から時計と音の出口を扱う |
 | `public/js/recommend.js` | おすすめの計算 (通信も画面も触らない) |
 | `public/sw.js` | 公開の API と作品の素材を覚える Service Worker |
-| `public/vendor/lucide/` | 太陽、月、ハート、星のアイコン ([Lucide](https://lucide.dev)、ISC) のライセンス |
+| `public/vendor/lucide/` | 太陽、月、ハート、星、音量のアイコン ([Lucide](https://lucide.dev)、ISC) のライセンス |
 | `public/vendor/ttw/` | 同梱した TurboTurboWarp と、SVG・フォントの部品。`npm run vendor` で取り込み直す |
 | `public/vendor/editor/` | 組み立て済みのエディタ。`tools/build-editor.mjs` で作り直す。使っている部品のライセンスは `NOTICE.txt` |
 | `editor/` | エディタに重ねる変更と、組み立ての設定 |
@@ -116,6 +117,7 @@ Node のサーバーと比べて弱くなること:
 
 - Scratch 2 より前の形式の作品は動かせません。画面から Scratch の公式プレイヤーに切り替えられます
 - クラウド変数は保存も共有もされません。音楽・翻訳・カメラなどのブロックは、簡単な代わりで動くか、動きません
+- 一時停止して再開すると、「2000年からの日数」は止めていた分だけ遅れます。旗を押すと元に戻ります。「現在の時・分・秒」は遅れません
 - メッセージの通知、共有をやめること、作品を消すことはできません。Scratch のほうで行います
 - エディタでは、TurboWarp の外部の拡張機能は使えません。クラウド変数は動きません
 
@@ -130,5 +132,7 @@ npm install && npm test
 ## ライセンス
 
 GPL-3.0-only。TurboTurboWarp (GPL-3.0-only) を同梱しているため、全体を同じ条件で配ります。エディタの元になった scratch-gui の著作権の表示 (Massachusetts Institute of Technology) と、使っている部品のライセンスは `public/vendor/editor/NOTICE.txt` にあります。
+
+一時停止と音量の仕組みは、[TurboTurboWarp の scratch-gui](https://github.com/TurboTurboWarp/scratch-gui) (GPL-3.0) と、その中の [Scratch Addons](https://scratchaddons.com) (GPL-3.0、Jeffalo・GarboMuffin・samq64・DNin01 ほか) のアドオンをもとに、作品ページ用に書き直したものです。
 
 同梱しているもの: [scratch-svg-renderer](https://github.com/TurboWarp/scratch-svg-renderer) (MPL-2.0)、[scratch-render-fonts](https://github.com/TurboWarp/scratch-render-fonts) (Apache-2.0、OFL-1.1)。版は `public/vendor/ttw/VERSIONS.txt` にあります。Scratch との通信は [scratchattach](https://github.com/TimMcCool/scratchattach) (MIT) の実装を手本にしました (コードは写していません)。

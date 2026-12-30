@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {after, before, test} from 'node:test';
+import {after, before, beforeEach, test} from 'node:test';
 import {ACCOUNT, HIDDEN, MUSIC, OLD, OWN} from '../tools/mock-scratch.mjs';
 import {build} from '../tools/build-extension.mjs';
 import {install} from './chrome.mjs';
@@ -27,6 +27,8 @@ before(async () => {
     ({store} = await import('../public/js/store.js'));
     ({account, openDialog} = await import('../public/js/account.js'));
 });
+// 人よりずっと速く読むので、サーバーの歯止めは試験ごとに戻す (歯止めそのものは server.test.mjs で見ている)
+beforeEach(() => { for (const l of Object.values(site.server.app.limits)) l.map.clear(); });
 after(() => { b.close(); site.close(); });
 
 test('トップ: 記録が無くてもおすすめが出て、ジャンルを選ぶとすぐ変わる', async () => {
@@ -82,6 +84,47 @@ test('作品: 本物の実行環境で動き、入力が届き、離れると止
     assert.ok(!b.$$('.next a.cover').some(a => a.pathname === '/projects/1001'));
     go('/');
     assert.equal(p.gone, true);
+});
+test('作品: 一時停止は、押すたびに絵と名前が入れ替わり、止めている間は何も届かない', async () => {
+    go('/projects/1001');
+    const flag = await b.until(() => { const x = b.button('始める'); return x && !x.disabled && x; }), p = Player.last;
+    const tools = [...b.$('.stage-tools').children], [again, pause, halt] = tools, shape = () => pause.querySelector('svg').getAttribute('class'), alt = () => document.dispatchEvent(new KeyboardEvent('keydown', {key: 'x', code: 'KeyX', altKey: true, bubbles: true, cancelable: true}));
+    assert.deepEqual(tools.map(x => x.getAttribute('aria-label') || x.className), ['旗 (最初から始める)', '一時停止 (Alt+X)', '止める', 'volume']);
+    assert.equal(pause.disabled, true, '始める前は押せない'); alt(); assert.equal(p.playing, true);
+    flag.click(); p.step(3); assert.deepEqual([pause.disabled, shape(), p.playing], [false, 'icon i-pause', true]);
+    const key = (type, on = b.$('.stage')) => on.dispatchEvent(new KeyboardEvent(type, {key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true}));
+    key('keydown'); p.step(2); p.log.length = 0;
+    pause.click();
+    assert.deepEqual([shape(), pause.getAttribute('aria-label'), pause.title, p.playing, b.$('.meter').textContent], ['icon i-play', '再開 (Alt+X)', '再開 (Alt+X)', false, '一時停止中']);
+    assert.deepEqual(p.log, [['right arrow', false]], '押したままのキーは離す');
+    key('keydown'); key('keyup', window); assert.equal(p.log.length, 1, '止めている間のキーは届かない');
+    pause.click(); assert.deepEqual([shape(), p.playing, document.activeElement === b.$('.stage')], ['icon i-pause', true, true]);
+    key('keydown'); assert.equal(p.log.length, 2, '再開したら届く'); key('keyup', window);
+    // 旗と停止を押すと、一時停止は解ける
+    for (const x of [again, halt]) { pause.click(); assert.equal(shape(), 'icon i-play'); x.click(); assert.deepEqual([shape(), p.playing, pause.getAttribute('aria-label')], ['icon i-pause', true, '一時停止 (Alt+X)']); }
+    alt(); assert.equal(shape(), 'icon i-play'); alt(); assert.equal(shape(), 'icon i-pause');
+    await new Promise(r => setTimeout(r)); assert.deepEqual(p.sound.slice(0, 2), ['suspend', 'resume']); assert.equal(p.sound.at(-1), 'resume');
+});
+test('作品: 一時停止している時間は、遊んだ時間に数えない', async () => {
+    go('/projects/1003');
+    (await b.until(() => { const x = b.button('始める'); return x && !x.disabled && x; })).click();
+    const wait = n => new Promise(r => setTimeout(r, n)), {played} = store, got = []; store.played = (c, s) => got.push(s);
+    const secs = () => got.reduce((a, s) => a + s, 0), pause = b.$('.stage-tools').children[1];
+    await wait(60); pause.click(); const a = secs(); assert.ok(a >= 0.05); await wait(400); b.button('旗 (最初から始める)').click(); await wait(50); b.button('止める').click();
+    assert.ok(secs() - a >= 0.04 && secs() - a < 0.3, `${secs() - a}`); store.played = played;
+});
+test('作品: 音量は全体に掛かり、次に開いたときも残る。読み上げにも分かる', async () => {
+    const ready = () => b.until(() => { const x = b.button('始める'); return x && !x.disabled && x; }), slide = () => b.$('.volume input'), mute = () => b.$('.volume button');
+    const move = v => { slide().value = v; for (const t of ['input', 'change']) slide().dispatchEvent(new Event(t, {bubbles: true})); };
+    localStorage.removeItem('tonewarp:volume'); go('/projects/1002'); await ready();
+    assert.deepEqual([slide().type, slide().value, slide().getAttribute('aria-label'), slide().getAttribute('aria-valuetext'), Player.last.out.gain.value], ['range', '100', '音量', '100%', 1]);
+    move(35); assert.deepEqual([Player.last.out.gain.value, slide().getAttribute('aria-valuetext'), localStorage.getItem('tonewarp:volume')], [0.35, '35%', '35']);
+    go('/projects/1001'); await ready(); assert.deepEqual([slide().value, Player.last.out.gain.value], ['35', 0.35]);
+    mute().click(); assert.deepEqual([slide().value, Player.last.out.gain.value, mute().getAttribute('aria-label'), mute().querySelector('svg').getAttribute('class')], ['0', 0, '音を戻す', 'icon i-mute']);
+    mute().click(); assert.deepEqual([slide().value, Player.last.out.gain.value, mute().getAttribute('aria-label')], ['35', 0.35, '音を消す']);
+    move(0); mute().click(); assert.equal(slide().value, '35', '下げきっても、元の音量に戻せる');
+    for (const bad of ['x', '900', '']) { localStorage.setItem('tonewarp:volume', bad); assert.equal((await import('../public/js/prefs.js')).volume(), 100, bad); }
+    localStorage.removeItem('tonewarp:volume');
 });
 test('作品: 変数の表示', async () => {
     go('/projects/1002');
@@ -305,7 +348,6 @@ test('自分の共有中の作品: sb3 の保存が出る。人の作品には�
     go('/projects/1001'); await b.until(() => saves()); assert.equal(saves().hidden, true);
 });
 test('作品のページのリミックス: 写しは共有していない状態で始まり、エディタへ移る。自分の作品には出ない', async () => {
-    await new Promise(r => setTimeout(r, 6000)); // 人よりずっと速く読んできたので、サーバーの歯止めが戻るのを待つ
     const {nav} = await import('../public/js/nav.js'), S = site.mock.state, left = [], n = S.made.length, stay = nav.leave; nav.leave = x => left.push(x);
     const mix = () => b.$$('main button').find(x => x.textContent === 'リミックス' && !x.hidden);
     go('/projects/1003'); await b.until(() => mix() && b.$('h1')); assert.equal(b.$('main a[href="/projects/1003/editor"]').textContent, '中を見る');

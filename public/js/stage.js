@@ -3,6 +3,8 @@ import {h, icon} from './dom.js';
 import {parts, t} from './i18n.js';
 import {config} from './config.js';
 import {loadProject, Unsupported} from './load.js';
+import {master, pausable} from './hold.js';
+import {setVolume, volume} from './prefs.js';
 
 const KEYS = {
     ' ': 'space', ArrowLeft: 'left arrow', ArrowUp: 'up arrow', ArrowRight: 'right arrow', ArrowDown: 'down arrow', Enter: 'enter', Backspace: 'backspace', Delete: 'delete',
@@ -51,7 +53,7 @@ export const caveats = (project, unsupported) => {
  */
 export const createStage = (card, {user = null, secret = false, onstart = () => {}, ontime = () => {}, load = loadProject, runtime = ttw, acts = null} = {}) => {
     const stop = new AbortController(), off = {signal: stop.signal};
-    let player = null, canvas = null, monitors = null, raf = 0, size = [480, 360], down = false, running = false, since = 0, gone = false;
+    let player = null, canvas = null, monitors = null, raf = 0, hold = null, loud = () => {}, size = [480, 360], down = false, running = false, since = 0, gone = false, meter = () => {};
 
     const layer = h('div', {class: 'layer'}), note = h('div', {class: 'stage-note', role: 'status'}, t('stage.wait'));
     const bar = h('div', {class: 'stage-progress', 'aria-hidden': 'true'}, h('i'));
@@ -59,16 +61,19 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
     const ask = h('form', {class: 'ask', hidden: true}, question, reply, h('button', {class: 'btn'}, t('stage.reply')));
     const big = h('button', {class: 'start', hidden: true, disabled: true, 'aria-label': t('stage.start'), title: t('stage.start')}, h('span', null, icon('flag')));
     const stage = h('div', {class: 'stage', tabindex: '-1'}, layer, note, bar, ask, big);
-    const tool = (name, label) => h('button', {class: 'btn tool', disabled: true, 'aria-label': label, title: label}, icon(name)), go = tool('flag', t('stage.again')), halt = tool('halt', t('stage.stop'));
+    const tool = (name, label) => h('button', {class: 'btn tool', disabled: true, 'aria-label': label, title: label}, icon(name)), go = tool('flag', t('stage.again')), pause = tool('pause', t('stage.pause')), halt = tool('halt', t('stage.stop'));
+    const mute = h('button', {class: 'ghost tool'}), slide = h('input', {type: 'range', min: 0, max: 100, step: 5, 'aria-label': t('stage.volume')}), sound = h('div', {class: 'volume'}, mute, slide);
     const full = h('button', {class: 'btn', disabled: true}, t('stage.full')), info = h('span', {class: 'meter'});
     const pads = h('div', {class: 'pads'}, ...[['left arrow', '←', t('key.left')], ['up arrow', '↑', t('key.up')], ['down arrow', '↓', t('key.down')], ['right arrow', '→', t('key.right')]].map(([k, mark, label]) => h('button', {'data-key': k, 'aria-label': t('stage.key', {key: label})}, mark)), h('button', {'data-key': 'space', class: 'wide'}, t('key.space')));
     const extra = h('div', {class: 'stage-extra'});
-    const wrap = h('div', {class: 'stage-wrap'}, stage), el = h('section', {class: 'player', 'aria-label': t('stage')}, h('div', {class: 'stage-tools'}, go, halt), acts, wrap, h('div', {class: 'stage-bar'}, full, info), pads, extra);
+    const wrap = h('div', {class: 'stage-wrap'}, stage), el = h('section', {class: 'player', 'aria-label': t('stage')}, h('div', {class: 'stage-tools'}, go, pause, halt, sound), acts, wrap, h('div', {class: 'stage-bar'}, full, info), pads, extra);
 
     // --- 大きさ ---
+    /** 右上の操作が2段になった分の高さ。画面の下が隠れないように、その分だけ小さくする */
+    const over = () => (acts && acts.offsetTop < wrap.offsetTop ? Math.max(0, acts.offsetHeight - 44) : 0);
     const layout = () => {
         const [W, H] = size, big = document.fullscreenElement === wrap;
-        const width = big ? innerWidth : el.clientWidth || 480, height = big ? innerHeight : Math.max(220, innerHeight - 204);
+        const width = big ? innerWidth : el.clientWidth || 480, height = big ? innerHeight : Math.max(220, innerHeight - 204 - over());
         const k = Math.max(0.1, Math.min(width / W, height / H));
         stage.style.width = `${W * k}px`; stage.style.height = `${H * k}px`;
         layer.style.width = `${W}px`; layer.style.height = `${H}px`; layer.style.transform = `scale(${k})`;
@@ -84,7 +89,7 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
 
     // --- 遊んだ時間 ---
     const tick = () => { if (!since) return; const secs = (performance.now() - since) / 1000; since = running && !document.hidden ? performance.now() : 0; ontime(secs); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) tick(); else if (running) since = performance.now(); }, off);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) tick(); else if (running && !hold?.on) since = performance.now(); }, off);
     addEventListener('pagehide', tick, off);
 
     const official = (text, primary) => {
@@ -101,19 +106,50 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
 
     // --- 操作 ---
     const focus = () => stage.focus({preventScroll: true});
+    /** 一時停止。止まるのは、ブロック・音・タイマー・「○秒待つ」のすべて */
+    const rest = on => {
+        if (!hold || on === hold.on) return;
+        if (on) { releaseAll(); if (down) { down = false; player.mouse(...player.pointer, false); } }
+        hold.set(on);
+        const label = t(on ? 'stage.resume' : 'stage.pause');
+        pause.replaceChildren(icon(on ? 'play' : 'pause')); pause.title = label; pause.setAttribute('aria-label', label);
+        meter(on);
+        if (on) { tick(); since = 0; } else if (running && !document.hidden) since = performance.now();
+    };
     const start = () => {
         if (!player) return;
-        big.hidden = true; running = true;
+        rest(false); hold.restart();
+        big.hidden = true; pause.disabled = false; running = true;
         if (!since) since = performance.now();
         player.greenFlag(); focus(); onstart();
     };
     go.addEventListener('click', start); big.addEventListener('click', start);
-    halt.addEventListener('click', () => { player?.stop(); tick(); running = false; since = 0; });
+    halt.addEventListener('click', () => { player?.stop(); tick(); running = false; since = 0; rest(false); });
+    pause.addEventListener('click', () => { rest(!hold.on); if (!hold.on) focus(); });
+    document.addEventListener('keydown', e => {
+        if (!e.altKey || (e.key?.toLowerCase() !== 'x' && e.code !== 'KeyX') || pause.disabled || !player || e.target.matches?.('textarea, input:not([type=range])')) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (!e.repeat) rest(!hold.on);
+    }, {capture: true, ...off});
     full.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else wrap.requestFullscreen?.().then(focus, () => {}); });
     ask.addEventListener('submit', e => { e.preventDefault(); const v = reply.value; reply.value = ''; focus(); player?.answer(v); });
 
+    // --- 音量 ---
+    /** 消音を解いたときに戻す音量 */
+    let before = volume() || 100;
+    const hear = v => {
+        slide.value = v; slide.setAttribute('aria-valuetext', `${v}%`); slide.title = `${t('stage.volume')} ${v}%`;
+        const label = t(v ? 'stage.mute' : 'stage.unmute');
+        mute.replaceChildren(icon(v ? 'loud' : 'mute')); mute.title = label; mute.setAttribute('aria-label', label);
+        loud(v);
+    };
+    slide.addEventListener('input', () => hear(+slide.value));
+    slide.addEventListener('change', () => { const v = +slide.value; if (v) before = v; setVolume(v); });
+    mute.addEventListener('click', () => { const v = +slide.value ? 0 : before; if (!v) before = +slide.value; hear(v); setVolume(v); });
+    hear(volume());
+
     const point = e => {
-        if (!player) return;
+        if (!player || hold.on) return;
         const b = canvas.getBoundingClientRect();
         player.mouse(((e.clientX - b.left) / b.width - 0.5) * size[0], (0.5 - (e.clientY - b.top) / b.height) * size[1], down);
     };
@@ -129,7 +165,7 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
 
     /** 物理キー → 送った名前。Shift を先に離しても、対応する名前で離す */
     const held = new Map();
-    const press = (code, name) => { held.set(code, name); player?.key(name, true); };
+    const press = (code, name) => { if (hold?.on) return; held.set(code, name); player?.key(name, true); };
     const release = code => { const name = held.get(code); if (name) { held.delete(code); player?.key(name, false); } };
     stage.addEventListener('keydown', e => {
         if (!player || !big.hidden || e.metaKey || e.target === reply || e.target.type === 'range' || e.key === 'Tab') return;
@@ -152,7 +188,7 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
     const closePlayer = () => {
         cancelAnimationFrame(raf);
         const p = player;
-        player = null;
+        player = hold = null; loud = () => {}; pause.disabled = true;
         p?.dispose(); canvas?.remove(); layer.replaceChildren();
     };
 
@@ -173,7 +209,7 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
                 question.textContent = q; reply.value = ''; reply.focus({preventScroll: true});
             }});
             if (gone) { p.dispose(); return; }
-            player = p; canvas = cv; size = [p.width, p.height];
+            player = p; canvas = cv; hold = pausable(p); loud = master(p); loud(+slide.value); size = [p.width, p.height];
             if (user) p.rt.set_username(...p.core.send(user.name));
             stage.prepend(cv);
             note.textContent = ''; bar.hidden = true;
@@ -183,6 +219,7 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
             const made = t('stage.built', {ms: (p.core.times.codegen + p.core.times.engine).toFixed(0)});
             info.textContent = made;
             let n = 0, busy = 0, from = performance.now();
+            meter = on => { info.textContent = on ? t('stage.paused') : made; n = 0; busy = 0; from = performance.now(); };
             p.onstep = () => {
                 n++; busy += p.pacer.cost;
                 const now = performance.now();
