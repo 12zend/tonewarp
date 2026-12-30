@@ -21,7 +21,7 @@
 <p>tonewarp は個人が作っている非公式のサイトです。Scratch 財団と Scratch チームは関わっていません。</p>
 
 <h2>拡張機能がすること</h2>
-<p>tonewarp で押した操作を、このブラウザーの Scratch のログインを使って、拡張機能が Scratch に直接送ります。<strong>ログイン情報を tonewarp のサーバーに渡すことはありません。</strong>拡張機能が通信する相手は scratch.mit.edu と api.scratch.mit.edu だけで、どれも暗号化された通信 (HTTPS) です。</p>
+<p>tonewarp で押した操作を、このブラウザーの Scratch のログインを使って、拡張機能が Scratch に直接送ります。<strong>ログイン情報を tonewarp のサーバーに渡すことはありません。</strong>拡張機能が通信する相手は scratch.mit.edu、api.scratch.mit.edu、projects.scratch.mit.edu、assets.scratch.mit.edu だけで、どれも暗号化された通信 (HTTPS) です。</p>
 <p>Scratch と通信するのは、拡張機能の画面で「同意して使う」を押し、ブラウザーが出す許可の確認にも応じた後だけです。操作を頼めるのは、その画面に示したサイト1つだけです。</p>
 
 <h2>拡張機能が扱うもの</h2>
@@ -29,11 +29,12 @@
 <li><strong>Scratch のログイン:</strong> Scratch への通信に、ブラウザーがログインの Cookie を付けます。拡張機能がその値を読むことはありません。</li>
 <li><strong>ユーザー名、ユーザー番号、トークン:</strong> 誰のログインかを確かめるために、Scratch から受け取ります。トークンは操作に要る合言葉で、Scratch に送り返すだけです。</li>
 <li><strong>scratchcsrftoken という Cookie:</strong> 送信に Scratch が求める合札です。読んで、Scratch に送り返します。</li>
-<li><strong>送るもの:</strong> あなたが押したときの、作品・スタジオ・プロフィールへのコメント、好き、お気に入り、フォロー。自分の作品の「使い方」と「メモとクレジット」を保存したときの、その文。</li>
+<li><strong>送るもの:</strong> あなたが押したときの、作品・スタジオ・プロフィールへのコメント、好き、お気に入り、フォロー。自分の作品の「使い方」と「メモとクレジット」を保存したときの、その文。エディタで保存、リミックス、共有を押したときの、作品の題名、中身、画像、音、サムネイル。</li>
 <li><strong>受け取るもの:</strong> フォロー中の人とその新作、作品に好きやお気に入りを付けたかどうか、編集する自分の作品の今の文。「私の作品」を開いたときの、自分の作品と参加しているスタジオの一覧。自分の作品を開いたときの、題名、文、作品の本体を取るための札。一覧と作品には、共有していないものも含みます。</li>
 </ul>
 <p>tonewarp のページに渡すのは、ユーザー名、ユーザー番号、操作の結果、受け取った一覧と文だけです。これらはページの表示とおすすめの計算に使い、サーバーには送りません。ただし、プロフィールや作品のページを開くと、自分のものでも、その名前や番号はほかのページと同じようにサーバーを通ります。</p>
-<p><strong>共有していない作品の題名、文、中身がサーバーを通ることはありません。</strong>「私の作品」から開くと、番号もサーバーに送りません。作品の本体と素材は、ブラウザーが Scratch から直接読み込み、履歴、おすすめ、このブラウザーの保存には入れません。sb3 ファイルも、このブラウザーの中で作ります。書きかけだけは、下に書いたとおり残します。</p>
+<p><strong>共有していない作品の題名、文、中身がサーバーを通ることはありません。</strong>「私の作品」から開くと、番号もサーバーに送りません。作品の本体と素材は、ブラウザーが Scratch から直接読み込み、履歴、おすすめ、このブラウザーの保存には入れません。sb3 ファイルも、このブラウザーの中で作ります。書きかけと、エディタの復元ポイントだけは、下に書いたとおり残します。</p>
+<p><strong>共有する</strong>を押すと、作品はだれでも見られるようになります。題名、中身、使い方、メモとクレジット、ユーザー名が Scratch で公開され、tonewarp のサーバーを通って、ほかの人の画面にも出ます。押す前に、確かめる画面を出します。</p>
 <p>これ以外には使いません。広告、信用の審査、AI の学習には使わず、売ることも、Scratch 以外に渡すこともありません。</p>
 
 <h2>保存する場所と期間</h2>
@@ -43,6 +44,9 @@
 <li><strong>操作の種類と時刻:</strong> 送りすぎを防ぐため、直近の分だけを、ブラウザーを閉じるまで拡張機能のメモリーに置きます。</li>
 <li><strong>ログインしたという印:</strong> 次に開いたときに自動でログインするため、サイトがこのブラウザーに残します。名前やログイン情報は含みません。</li>
 <li><strong>作品の文の書きかけ:</strong> 途中でやめても続きを書けるように、タブを閉じるまで、サイトがこのブラウザーに残します。</li>
+<li><strong>エディタの復元ポイント:</strong> 作品を失わないように、直している途中の作品と、上書きする前の作品を、エディタがこのブラウザーに残します。共有していない作品も入ります。エディタの「ファイル」の「復元ポイント」から、見たり消したりできます。共用のパソコンでは、使い終わったら消してください。</li>
+<li><strong>エディタの設定とバックパック:</strong> アドオンの設定と、バックパックに入れたものも、このブラウザーに残ります。</li>
+<li><strong>保存の途中の控え:</strong> どの作品に何を送るかを、保存が終わるまで、拡張機能のメモリーに置きます。使えるのは10分までで、ブラウザーを閉じると消えます。作品の中身は入りません。</li>
 <li><strong>直したばかりの作品の文:</strong> 古い文が出るのを防ぐため、作品の番号と文をサイトがこのブラウザーに残します。使うのは1日までで、次に文を直したときに消えます。</li>
 </ul>
 
@@ -52,7 +56,7 @@
 <li><strong>同意を取り消す:</strong> 拡張機能のアイコンを押して「接続をやめる」を選ぶと、同意と Scratch へのアクセスの許可がなくなり、拡張機能に残したものも消えます。</li>
 <li><strong>拡張機能を消す:</strong> 残したものも一緒に消えます。</li>
 </ul>
-<p>どの方法でも、Scratch のほうはログインしたままで、送ったコメントや直した文は Scratch に残ります。</p>
+<p>どの方法でも、Scratch のほうはログインしたままで、送ったコメント、直した文、保存した作品は Scratch に残ります。</p>
 <p class="fine">2026年12月30日より前の版は、暗号化したログイン情報を Cookie に入れていました。今のサーバーは、その Cookie が届いたら、中身を使わずに消します。</p>
 
 <h2>サイトが扱う、そのほかの情報</h2>
@@ -69,6 +73,7 @@
 <ul>
 <li><strong>Cloudflare:</strong> このサイトを動かしている会社です。通信はここを通り、IP アドレスなどが処理されます。</li>
 <li><strong>Scratch:</strong> 作品、画像、音は、あなたのブラウザーが Scratch から直接読み込みます。アカウントの操作は、拡張機能から Scratch に直接届きます。</li>
+<li><strong>TurboWarp:</strong> エディタで「翻訳」か「音声合成」のブロックを動かすと、その言葉が trampoline.turbowarp.org に送られます。</li>
 </ul>
 
 <h2>年齢</h2>
@@ -87,7 +92,7 @@
 <p>tonewarp is an unofficial site made by an individual. It is not affiliated with the Scratch Foundation or the Scratch Team.</p>
 
 <h2>What the extension does</h2>
-<p>When you act on tonewarp, the extension sends it straight from this browser to Scratch, using the Scratch login in this browser. <strong>Your login is never given to the tonewarp server.</strong> The extension talks only to scratch.mit.edu and api.scratch.mit.edu, always over an encrypted connection (HTTPS).</p>
+<p>When you act on tonewarp, the extension sends it straight from this browser to Scratch, using the Scratch login in this browser. <strong>Your login is never given to the tonewarp server.</strong> The extension talks only to scratch.mit.edu, api.scratch.mit.edu, projects.scratch.mit.edu and assets.scratch.mit.edu, always over an encrypted connection (HTTPS).</p>
 <p>It contacts Scratch only after you choose “Agree and use” in the extension and allow access when the browser asks. Only the one site named on that screen can ask it to act.</p>
 
 <h2>What the extension handles</h2>
@@ -95,11 +100,12 @@
 <li><strong>Your Scratch login:</strong> the browser attaches your login cookie to requests to Scratch. The extension does not read its value.</li>
 <li><strong>Username, user number and token:</strong> received from Scratch to confirm whose login it is. The token is a key needed for actions and is only sent back to Scratch.</li>
 <li><strong>The cookie named scratchcsrftoken:</strong> Scratch requires it for sending. It is read and sent back to Scratch.</li>
-<li><strong>What is sent:</strong> the comments on projects, studios and profiles, loves, favorites and follows you make, and the instructions or the notes and credits of your own project when you save them.</li>
+<li><strong>What is sent:</strong> the comments on projects, studios and profiles, loves, favorites and follows you make, and the instructions or the notes and credits of your own project when you save them. When you press save, remix or share in the editor, the project’s title, contents, images, sounds and thumbnail.</li>
 <li><strong>What is received:</strong> who you follow and their new projects, whether you have loved or favorited a project, and the current text of your own project when you edit it. When you open “My stuff”, the list of your projects and the studios you are in. When you open your own project, its title, its text and a pass for getting the project itself. The list and the projects include ones you haven’t shared.</li>
 </ul>
 <p>The tonewarp page gets only your username, your user number, the results, and the lists and text received. It uses them for display and recommendations and does not send them to the server. If you open a profile or project page, though, its name or number passes through the server like any other page, even when it is your own.</p>
-<p><strong>The title, text and contents of projects you haven’t shared never pass through the server.</strong> When you open one from “My stuff”, its number isn’t sent to the server either. The browser loads the project and its assets straight from Scratch, and they are left out of your history, your recommendations and what this site stores in the browser. The sb3 file is also made inside this browser. Only drafts are kept, as described below.</p>
+<p><strong>The title, text and contents of projects you haven’t shared never pass through the server.</strong> When you open one from “My stuff”, its number isn’t sent to the server either. The browser loads the project and its assets straight from Scratch, and they are left out of your history, your recommendations and what this site stores in the browser. The sb3 file is also made inside this browser. Only drafts and the editor’s restore points are kept, as described below.</p>
+<p>When you press <strong>Share</strong>, anyone can see the project. Its title, contents, instructions, notes and credits and your username become public on Scratch, and pass through the tonewarp server to appear on other people’s screens. You are asked to confirm first.</p>
 <p>None of this is used for anything else. It is not used for advertising, credit decisions or AI training, not sold, and not given to anyone but Scratch.</p>
 
 <h2>Where things are kept, and for how long</h2>
@@ -109,6 +115,9 @@
 <li><strong>Type and time of recent actions:</strong> in the extension’s memory until the browser closes, to prevent sending too much.</li>
 <li><strong>The fact that you logged in:</strong> kept by the site in this browser, so it can log you in next time. It does not include your name or login.</li>
 <li><strong>Drafts of project text:</strong> kept by the site in this browser until you close the tab, so you can continue later.</li>
+<li><strong>Restore points in the editor:</strong> so that work isn’t lost, the editor keeps projects you are editing, and the version from before you saved over it, in this browser. This includes projects you haven’t shared. You can view and delete them from “Restore points” under “File” in the editor. On a shared computer, delete them when you are done.</li>
+<li><strong>Editor settings and backpack:</strong> addon settings and what you put in the backpack are also kept in this browser.</li>
+<li><strong>A note of a save in progress:</strong> which project gets which files, kept in the extension’s memory until the save ends. It works for ten minutes at most and is gone when you close the browser. It does not hold the project’s contents.</li>
 <li><strong>Project text you just edited:</strong> the project number and the text are kept by the site in this browser, so you don’t see the old text. They are used for up to one day and removed the next time you edit a project’s text.</li>
 </ul>
 
@@ -118,7 +127,7 @@
 <li><strong>Withdraw your consent:</strong> click the extension’s icon and choose “Disconnect”. Your consent and the access to Scratch are withdrawn, and what the extension stored is cleared.</li>
 <li><strong>Remove the extension:</strong> what it stored is removed too.</li>
 </ul>
-<p>Either way you stay logged in to Scratch, and the comments you posted and the text you edited stay on Scratch.</p>
+<p>Either way you stay logged in to Scratch, and the comments you posted, the text you edited and the projects you saved stay on Scratch.</p>
 <p class="fine">Versions before December 30, 2026 kept an encrypted login in a cookie. If that cookie arrives, the server now deletes it without using it.</p>
 
 <h2>Other data on the site</h2>
@@ -135,6 +144,7 @@
 <ul>
 <li><strong>Cloudflare:</strong> runs this site. Traffic passes through it, and it processes IP addresses and similar data.</li>
 <li><strong>Scratch:</strong> your browser loads projects, images and sounds directly from Scratch. Account actions go from the extension directly to Scratch.</li>
+<li><strong>TurboWarp:</strong> if you run the Translate or Text to Speech blocks in the editor, their words are sent to trampoline.turbowarp.org.</li>
 </ul>
 
 <h2>Age</h2>
