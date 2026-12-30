@@ -54,7 +54,7 @@ test('英語: ログインの画面と、失敗したときの文', async () => 
     site.mock.state.fail.push({path: '/users/', status: 403, times: 1});
     go('/users/hakobune7'); await b.until(() => b.text().includes('Scratch wouldn’t show this.'));
 });
-test('英語: 言語のボタンは、どちらの画面でもその言語の名前', () => {
-    assert.deepEqual([b.button('English').getAttribute('aria-pressed'), b.button('日本語').getAttribute('aria-pressed')], ['true', 'false']);
+test('英語: 言語のボタンは、切り替えた先の言語の名前', () => {
+    assert.equal(b.button('日本語').getAttribute('lang'), 'ja'); assert.ok(b.button('Switch to dark mode'));
     assert.equal(b.$('.skip').textContent, 'Skip to content');
 });

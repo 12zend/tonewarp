@@ -20,7 +20,7 @@ export const browse = async (site, at = '/', {lang = 'ja'} = {}) => {
     // boot.js は動かさないので、言語はここで決める
     window.document.documentElement.lang = lang;
     const w = window, set = (k, v) => Object.defineProperty(globalThis, k, {value: v, configurable: true, writable: true});
-    for (const k of ['document', 'location', 'history', 'localStorage', 'sessionStorage', 'DOMParser', 'XMLSerializer', 'HTMLElement', 'Element', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent', 'MessageEvent', 'navigator']) set(k, w[k]);
+    for (const k of ['document', 'location', 'history', 'localStorage', 'sessionStorage', 'DOMParser', 'XMLSerializer', 'HTMLElement', 'Element', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent', 'MessageEvent', 'MutationObserver', 'navigator']) set(k, w[k]);
     for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'postMessage', 'scrollTo']) set(k, w[k].bind(w));
     for (const k of ['innerWidth', 'innerHeight', 'scrollY', 'devicePixelRatio']) Object.defineProperty(globalThis, k, {get: () => w[k], configurable: true});
     set('window', globalThis); set('confirm', () => true);

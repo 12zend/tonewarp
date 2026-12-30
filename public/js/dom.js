@@ -23,8 +23,15 @@ export const add = (el, children) => {
     return el;
 };
 
-const ICONS = {search: 'M11 4 A7 7 0 1 0 11 18 A7 7 0 1 0 11 4 Z M16 16 L20.5 20.5', up: 'M12 19 V6 M6 12 L12 6 L18 12', look: 'M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 Z M12 4 V20 M12 8 H19 M12 12 H20 M12 16 H19'};
-/** 飾りのアイコン。検索の入力欄と、文字の入らない狭い画面の上の帯だけで使い、ほかは文字だけにする。意味は隣の文字か aria-label で伝える */
+const ICONS = {
+    search: 'M11 4 A7 7 0 1 0 11 18 A7 7 0 1 0 11 4 Z M16 16 L20.5 20.5', up: 'M12 19 V6 M6 12 L12 6 L18 12',
+    // 再生と停止。Scratch で見慣れた緑の旗と赤い八角形を、自分で描いたもの
+    flag: 'M5 21 V4 C8 2.6 10.6 2.8 13 4.1 C15.4 5.4 17.6 5.5 20 4.4 V13.6 C17.6 14.7 15.4 14.6 13 13.3 C10.6 12 8 11.8 5 13.2', halt: 'M8.3 3 H15.7 L21 8.3 V15.7 L15.7 21 H8.3 L3 15.7 V8.3 Z',
+    // Lucide (https://lucide.dev) の sun と moon。ISC、vendor/lucide/LICENSE.txt
+    sun: 'M12 8 a4 4 0 1 0 0 8 a4 4 0 1 0 0 -8 M12 2 v2 M12 20 v2 M4.93 4.93 l1.41 1.41 M17.66 17.66 l1.41 1.41 M2 12 h2 M20 12 h2 M6.34 17.66 l-1.41 1.41 M19.07 4.93 l-1.41 1.41',
+    moon: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'
+};
+/** アイコン。形だけで分かるもの (検索・旗・停止・配色) にだけ使い、ほかは文字にする。意味は隣の文字か aria-label で伝える */
 export const icon = name => {
     const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path');
     s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', `icon i-${name}`); s.setAttribute('aria-hidden', 'true');

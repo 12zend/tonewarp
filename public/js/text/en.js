@@ -5,7 +5,7 @@ export default {
     'love.n': {one: '{n} love', other: '{n} loves'}, 'views.n': {one: '{n} view', other: '{n} views'}, 'remixes.n': {one: '{n} remix', other: '{n} remixes'}, 'projects.n': {one: '{n} project', other: '{n} projects'}, 'followers.n': {one: '{n} follower', other: '{n} followers'}, 'now': 'just now',
     'failed': 'This didn’t load', 'missing.title': 'Not found', 'missing': 'There is no page here', 'missing.home': 'Go to the home page', 'demo': 'Demo. The projects and people are made up, and nothing you send reaches anyone.',
 
-    'look': 'Display', 'look.label': 'Display settings', 'theme': 'Theme', 'theme.auto': 'Match device', 'theme.light': 'Light', 'theme.dark': 'Dark', 'language': 'Language',
+    'theme.light': 'Switch to light mode', 'theme.dark': 'Switch to dark mode',
 
     'foot.projects': 'Projects', 'foot.connect': 'Login extension', 'foot.source': 'Source code', 'foot.guidelines': 'Community Guidelines', 'foot.legal': 'tonewarp is not an official Scratch site.',
     'about': 'About tonewarp', 'check': 'Connection check', 'privacy': 'Privacy policy',
@@ -29,7 +29,7 @@ export default {
     'comments': 'Comments', 'comments.none': 'No comments yet', 'comments.closed': 'Comments are turned off here.', 'comment.write': 'Write a comment', 'comment.to': 'Reply to {name}', 'comment.reply': 'Reply', 'comment.replies': {one: 'Show {n} reply', other: 'Show {n} replies'},
     'comment.send': 'Post', 'comment.sending': 'Posting', 'comment.sent': 'Comment posted', 'comment.why': 'Comments are posted from your Scratch account.', 'comment.as': 'Posting as {name}', 'comment.login': 'Log in to post',
 
-    'stage': 'Player', 'stage.wait': 'Getting ready', 'stage.assets': 'Loading assets {n} / {all}', 'stage.build': 'Building', 'stage.start': 'Start', 'stage.again': 'Restart', 'stage.stop': 'Stop', 'stage.full': 'Full screen', 'stage.answer': 'Answer', 'stage.reply': 'Answer',
+    'stage': 'Player', 'stage.wait': 'Getting ready', 'stage.assets': 'Loading assets {n} / {all}', 'stage.build': 'Building', 'stage.start': 'Start', 'stage.again': 'Green flag (start from the beginning)', 'stage.stop': 'Stop', 'stage.full': 'Full screen', 'stage.answer': 'Answer', 'stage.reply': 'Answer',
     'stage.key': '{key} key', 'key.left': 'Left', 'key.up': 'Up', 'key.down': 'Down', 'key.right': 'Right', 'key.space': 'Space', 'stage.built': 'built in {ms} ms', 'stage.meter': '{fps} fps · {ms} ms per frame · {built}',
     'stage.official': 'Open in the official player', 'stage.official.title': '{title} (official Scratch player)', 'stage.official.on': 'This is the official Scratch player. If nothing shows, {link}.', 'stage.official.link': 'open it on Scratch',
     'stage.no.gpu': 'This browser can’t use WebGL2, so the project can’t be shown. Turning on “hardware acceleration” in the browser settings may help.', 'stage.no.project': 'This project can’t be played. It may be unshared or deleted.',

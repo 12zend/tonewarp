@@ -27,7 +27,7 @@ export const history = () => {
 
 const REPO = 'https://github.com/12zend/tonewarp';
 const out = (href, text) => h('a', {href, target: '_blank', rel: 'noopener'}, text);
-const uses = [['https://github.com/TurboTurbowarp/1', 'TurboTurboWarp', 'GPL-3.0'], ['https://github.com/TurboWarp/scratch-svg-renderer', 'scratch-svg-renderer', 'MPL-2.0'], ['https://github.com/TurboWarp/scratch-render-fonts', 'scratch-render-fonts', t('about.fonts')], ['https://github.com/TimMcCool/scratchattach', 'scratchattach', t('about.attach')]];
+const uses = [['https://github.com/TurboTurbowarp/1', 'TurboTurboWarp', 'GPL-3.0'], ['https://github.com/TurboWarp/scratch-svg-renderer', 'scratch-svg-renderer', 'MPL-2.0'], ['https://github.com/TurboWarp/scratch-render-fonts', 'scratch-render-fonts', t('about.fonts')], ['https://lucide.dev', 'Lucide', 'ISC'], ['https://github.com/TimMcCool/scratchattach', 'scratchattach', t('about.attach')]];
 export const about = () => ({
     title: t('about'), name: 'about',
     el: h('div', {class: 'page prose-page'}, h('h1', {class: 'display'}, t('about')),

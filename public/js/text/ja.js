@@ -5,7 +5,7 @@ export default {
     'love.n': '好き {n}', 'views.n': '表示 {n}', 'remixes.n': 'リミックス {n}', 'projects.n': '作品 {n}', 'followers.n': 'フォロワー {n}', 'now': 'たった今',
     'failed': '読み込めませんでした', 'missing.title': '見つかりません', 'missing': 'このページはありません', 'missing.home': 'トップへ戻る', 'demo': 'デモ。作品と人は架空で、送信しても誰にも届きません。',
 
-    'look': '表示', 'look.label': '表示の設定', 'theme': '配色', 'theme.auto': '端末に合わせる', 'theme.light': 'ライト', 'theme.dark': 'ダーク', 'language': '言語',
+    'theme.light': 'ライトモードにする', 'theme.dark': 'ダークモードにする',
 
     'foot.projects': '作品', 'foot.connect': 'ログイン用の拡張機能', 'foot.source': 'ソースコード', 'foot.guidelines': 'コミュニティ・ガイドライン', 'foot.legal': 'tonewarp は Scratch の公式サイトではありません。',
     'about': 'tonewarp について', 'check': '接続の確認', 'privacy': 'プライバシーポリシー',
@@ -29,7 +29,7 @@ export default {
     'comments': 'コメント', 'comments.none': 'コメントはまだありません', 'comments.closed': 'ここではコメントが閉じられています。', 'comment.write': 'コメントを書く', 'comment.to': '{name} さんに返信', 'comment.reply': '返信', 'comment.replies': '返信 {n} 件を見る',
     'comment.send': '送信', 'comment.sending': '送信中', 'comment.sent': 'コメントを送信しました', 'comment.why': 'コメントは、あなたの Scratch アカウントから送信されます。', 'comment.as': '{name} として送信', 'comment.login': '送信にはログインが必要です',
 
-    'stage': '再生画面', 'stage.wait': '準備中', 'stage.assets': '素材を読み込み中 {n} / {all}', 'stage.build': '組み立て中', 'stage.start': '始める', 'stage.again': '最初から', 'stage.stop': '止める', 'stage.full': '全画面', 'stage.answer': '答え', 'stage.reply': '答える',
+    'stage': '再生画面', 'stage.wait': '準備中', 'stage.assets': '素材を読み込み中 {n} / {all}', 'stage.build': '組み立て中', 'stage.start': '始める', 'stage.again': '緑の旗 (最初から始める)', 'stage.stop': '止める', 'stage.full': '全画面', 'stage.answer': '答え', 'stage.reply': '答える',
     'stage.key': '{key}キー', 'key.left': '左', 'key.up': '上', 'key.down': '下', 'key.right': '右', 'key.space': 'スペース', 'stage.built': '組み立て {ms} ms', 'stage.meter': '{fps} fps ・ 1フレーム {ms} ms ・ {built}',
     'stage.official': '公式プレイヤーで開く', 'stage.official.title': '{title} (Scratch 公式プレイヤー)', 'stage.official.on': 'Scratch の公式プレイヤーで表示しています。表示されないときは、{link}ください。', 'stage.official.link': 'Scratch で開いて',
     'stage.no.gpu': 'このブラウザーでは WebGL2 が使えないため、作品を表示できません。設定で「ハードウェア アクセラレーション」をオンにすると動くことがあります。', 'stage.no.project': 'この作品は動かせません。非公開か、削除されたのかもしれません。',

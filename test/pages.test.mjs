@@ -235,9 +235,14 @@ test('拡張機能: やめるとログアウトする / 古い版は入れ替え
     document.documentElement.dataset.tonewarpConnect = '1';
     openDialog(); assert.ok(b.$('dialog').textContent.includes('拡張機能を新しくしてください')); b.$('dialog').close();
 });
-test('表示の設定: 配色を選ぶと、すぐ伝わって残る', () => {
-    let told = 0; addEventListener('tonewarp:theme', () => told++);
-    b.button('ダーク').click();
-    assert.deepEqual([localStorage.getItem('tonewarp:theme'), told, b.button('ダーク').getAttribute('aria-pressed'), b.button('ライト').getAttribute('aria-pressed')], ['dark', 1, 'true', 'false']);
-    b.button('端末に合わせる').click(); assert.equal(localStorage.getItem('tonewarp:theme'), null);
+test('配色: 押すたびに明暗が入れ替わり、名前は押した後のことを言う', async () => {
+    const root = document.documentElement, paint = () => { root.dataset.theme = localStorage.getItem('tonewarp:theme'); };
+    addEventListener('tonewarp:theme', paint); root.dataset.theme = 'light';
+    const b1 = await b.until(() => b.button('ダークモードにする')); b1.click();
+    assert.equal(localStorage.getItem('tonewarp:theme'), 'dark'); await b.until(() => b1.getAttribute('aria-label') === 'ライトモードにする' && b1.title === 'ライトモードにする');
+    b1.click(); assert.equal(localStorage.getItem('tonewarp:theme'), 'light'); await b.until(() => b1.getAttribute('aria-label') === 'ダークモードにする');
+});
+test('言語: 1回押すと、もう1つの言語が残る', () => {
+    assert.equal(b.$('.tongue').getAttribute('lang'), 'en');
+    b.button('English').click(); assert.equal(localStorage.getItem('tonewarp:lang'), 'en'); localStorage.removeItem('tonewarp:lang');
 });

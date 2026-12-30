@@ -1,5 +1,5 @@
 // 再生画面。TurboTurboWarp を載せる
-import {h} from './dom.js';
+import {h, icon} from './dom.js';
 import {parts, t} from './i18n.js';
 import {config} from './config.js';
 import {loadProject, Unsupported} from './load.js';
@@ -57,9 +57,9 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
     const bar = h('div', {class: 'stage-progress', 'aria-hidden': 'true'}, h('i'));
     const reply = h('input', {type: 'text', autocomplete: 'off', 'aria-label': t('stage.answer')}), question = h('label');
     const ask = h('form', {class: 'ask', hidden: true}, question, reply, h('button', {class: 'btn'}, t('stage.reply')));
-    const big = h('button', {class: 'start', hidden: true, disabled: true}, h('span', {class: 'btn go'}, t('stage.start')));
+    const big = h('button', {class: 'start', hidden: true, disabled: true, 'aria-label': t('stage.start'), title: t('stage.start')}, h('span', null, icon('flag')));
     const stage = h('div', {class: 'stage', tabindex: '-1'}, layer, note, bar, ask, big);
-    const go = h('button', {class: 'btn', disabled: true}, t('stage.again')), halt = h('button', {class: 'btn', disabled: true}, t('stage.stop'));
+    const tool = (name, label) => h('button', {class: 'btn tool', disabled: true, 'aria-label': label, title: label}, icon(name)), go = tool('flag', t('stage.again')), halt = tool('halt', t('stage.stop'));
     const full = h('button', {class: 'btn', disabled: true}, t('stage.full')), info = h('span', {class: 'meter'});
     const pads = h('div', {class: 'pads'}, ...[['left arrow', '←', t('key.left')], ['up arrow', '↑', t('key.up')], ['down arrow', '↓', t('key.down')], ['right arrow', '→', t('key.right')]].map(([k, mark, label]) => h('button', {'data-key': k, 'aria-label': t('stage.key', {key: label})}, mark)), h('button', {'data-key': 'space', class: 'wide'}, t('key.space')));
     const extra = h('div', {class: 'stage-extra'});

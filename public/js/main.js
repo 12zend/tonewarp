@@ -9,7 +9,7 @@ import {home} from './pages/home.js';
 import {explore, search, studio, user} from './pages/lists.js';
 import {about, history as past} from './pages/more.js';
 import {check} from './pages/check.js';
-import {setLang, setTheme, theme} from './prefs.js';
+import {setLang, setTheme} from './prefs.js';
 import {project} from './pages/project.js';
 
 const ROUTES = [
@@ -81,23 +81,20 @@ const finder = searchBox({class: 'search', hint: t('search')}), box = finder.que
 const me = h('div', {class: 'me'});
 const drawMe = u => me.replaceChildren(u ? h('details', {class: 'menu'}, h('summary', {class: 'ghost', 'aria-label': t('menu.of', {name: u.name})}, face(u, 24), h('span', null, u.name)), h('div', {class: 'menu-body'}, h('a', {class: 'ghost', href: `/users/${u.name}`}, t('profile')), h('button', {class: 'ghost', onclick: signOut}, t('logout')))) : h('button', {class: 'btn', onclick: () => openDialog()}, t('login')));
 account.onchange(drawMe); drawMe(null);
-/** 1つだけ選ぶボタンの並び */
-const choice = (title, list, now, onpick) => {
-    const all = list.map(([v, name]) => h('button', {class: 'ghost', 'aria-pressed': String(v === now), onclick: () => { for (const [i, b] of all.entries()) b.setAttribute('aria-pressed', String(list[i][0] === v)); onpick(v); }}, name));
-    return h('div', {role: 'group', 'aria-label': title}, h('p', {class: 'label'}, title), all);
-};
-const look = h('details', {class: 'menu look'}, h('summary', {class: 'ghost', 'aria-label': t('look.label')}, icon('look'), h('span', null, t('look'))),
-    h('div', {class: 'menu-body'}, choice(t('theme'), [['', t('theme.auto')], ['light', t('theme.light')], ['dark', t('theme.dark')]], theme(), setTheme),
-        // 言語の名前は、どちらの画面でもその言語で書く
-        choice(t('language'), [['ja', h('span', {lang: 'ja'}, '日本語')], ['en', h('span', {lang: 'en'}, 'English')]], lang, setLang)));
-const menus = () => document.querySelectorAll('#top details[open]');
-// 配色は、見比べながら選べるように開いたままにする
-document.addEventListener('click', e => { for (const m of menus()) if (!m.contains(e.target) || (m !== look && e.target.closest('.menu-body'))) m.open = false; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const m of menus()) { m.open = false; m.firstChild.focus(); } });
+document.addEventListener('click', e => { const m = me.querySelector('details[open]'); if (m && (!m.contains(e.target) || e.target.closest('.menu-body'))) m.open = false; });
+document.addEventListener('keydown', e => { const m = e.key === 'Escape' && me.querySelector('details[open]'); if (m) { m.open = false; m.firstChild.focus(); } });
+/** 押すたびに明暗が入れ替わる。絵と名前は、押した後にどうなるかを表す */
+const shade = h('button', {class: 'ghost tool shade', type: 'button', onclick: () => setTheme(dark() ? 'light' : 'dark')}, icon('sun'), icon('moon'));
+const dark = () => document.documentElement.dataset.theme === 'dark';
+const nameShade = () => { const name = t(dark() ? 'theme.light' : 'theme.dark'); shade.setAttribute('aria-label', name); shade.title = name; };
+nameShade(); new MutationObserver(nameShade).observe(document.documentElement, {attributeFilter: ['data-theme']});
+/** もう1つの言語に切り替える。名前は、その言語で書く。狭い画面では短く */
+const [other, otherName, otherShort] = lang === 'ja' ? ['en', 'English', 'EN'] : ['ja', '日本語', 'JA'];
+const tongue = h('button', {class: 'ghost tongue', type: 'button', lang: other, 'aria-label': otherName, title: otherName, onclick: () => setLang(other)}, h('span', null, otherName), h('span', null, otherShort));
 document.getElementById('top').append(
-    h('a', {class: 'wordmark', href: '/', 'data-nav': true}, 'tonewarp'),
+    h('a', {class: 'wordmark', href: '/', 'data-nav': true, 'aria-label': 'tonewarp'}, h('img', {src: '/icon.svg', alt: '', width: 28, height: 28}), h('span', null, 'tonewarp')),
     h('nav', {'aria-label': t('main')}, h('a', {class: 'ghost', href: '/explore', 'data-nav': true}, t('explore')), h('a', {class: 'ghost', href: '/history', 'data-nav': true}, t('history'))),
-    h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': t('search')}, icon('search')), look, me));
+    h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': t('search')}, icon('search')), shade, tongue, me));
 const links = (title, list) => h('div', null, h('p', null, title), h('ul', null, list.map(([href, text]) => h('li', null, h('a', /^http/.test(href) ? {href, target: '_blank', rel: 'noopener'} : {href}, text)))));
 document.getElementById('foot').append(h('div', {class: 'foot'},
     links(t('foot.projects'), [['/explore', t('mode.trending')], ['/explore?mode=popular', t('mode.popular')], ['/explore?mode=recent', t('mode.recent')], ['/history', t('history')]]),

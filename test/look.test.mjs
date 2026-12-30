@@ -44,11 +44,11 @@ test('配色: 明るいほうも暗いほうも、文字が読める濃さにな
     for (const k of ['obsidian', 'graphite', 'smoke', 'paper', 'ash', 'hairline', 'whisper', 'edge', 'press', 'select', 'veil', 'shadow']) assert.ok(night[k], `暗いほうに無い: ${k}`);
     for (const [name, v] of [['light', day], ['dark', night]]) {
         const paper = rgb(v.paper), ash = rgb(v.ash);
-        for (const [what, a, b, min] of [['本文', v.obsidian, paper, 7], ['灰色の上の本文', v.obsidian, ash, 7], ['補足', v.graphite, paper, 4.5], ['灰色の上の補足', v.graphite, ash, 4.5], ['黒いボタン', v.paper, rgb(v.obsidian), 7], ['黒いボタンを指したとき', v.paper, rgb(v.press), 7], ['選んだ文字', v.obsidian, rgb(v.select, paper), 7], ['押せないボタン', v.smoke, paper, 3]]) {
+        for (const [what, a, b, min] of [['本文', v.obsidian, paper, 7], ['灰色の上の本文', v.obsidian, ash, 7], ['補足', v.graphite, paper, 4.5], ['灰色の上の補足', v.graphite, ash, 4.5], ['黒いボタン', v.paper, rgb(v.obsidian), 7], ['黒いボタンを指したとき', v.paper, rgb(v.press), 7], ['選んだ文字', v.obsidian, rgb(v.select, paper), 7], ['押せないボタン', v.smoke, paper, 3], ['緑の旗', v.flag, paper, 3], ['停止', v.halt, paper, 3]]) {
             const x = ratio(rgb(a), b); assert.ok(x >= min, `${name} ${what}: ${x.toFixed(2)}`);
         }
     }
     // 決まった色を直に書いてよいのは、Scratch の画面の中だけ
-    const rest = css.replace(/^:root[\s\S]*?\n\}/gm, '').split('\n').filter(l => /#[0-9a-f]{3,8}\b|rgb\(/.test(l) && !/^\.(mon|layer|stage|stage-wrap:fullscreen|official)\b/.test(l));
+    const rest = css.replace(/^:root[\s\S]*?\n\}/gm, '').split('\n').filter(l => /#[0-9a-f]{3,8}\b|rgb\(/.test(l) && !/^\.(mon|layer|stage|stage-wrap:fullscreen|official|start)\b/.test(l));
     assert.deepEqual(rest, []);
 });
