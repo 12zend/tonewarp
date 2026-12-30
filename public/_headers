@@ -5,5 +5,12 @@
   referrer-policy: strict-origin-when-cross-origin
   x-frame-options: DENY
   cross-origin-opener-policy: same-origin
-  permissions-policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+  permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   strict-transport-security: max-age=31536000
+/vendor/editor/*
+  ! content-security-policy
+  ! x-frame-options
+  ! permissions-policy
+  content-security-policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' data: blob:; img-src 'self' data: blob: https://cdn2.scratch.mit.edu https://scratch.mit.edu https://assets.scratch.mit.edu https://api.scratch.mit.edu https://*.scratch.mit.edu; connect-src 'self' data: blob: https://projects.scratch.mit.edu https://assets.scratch.mit.edu https://cdn.assets.scratch.mit.edu https://trampoline.turbowarp.org
+  x-frame-options: SAMEORIGIN
+  permissions-policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()

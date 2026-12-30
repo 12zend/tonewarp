@@ -4,7 +4,7 @@
 //   公開の API     6時間以内なら覚えているものをすぐ使い、裏で新しくする
 //   作品の素材     名前が中身のハッシュなので、1度取れば取り直さない
 // アカウントに関わる応答 (Cache-Control が public でないもの) は、決して覚えない
-const VERSION = 'v5', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
+const VERSION = 'v6', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
 const SHELL = ['/', '/style.css', '/icon.svg', '/js/boot.js'];
 const LIMIT = {[API]: 200, [ASSETS]: 3000};
 const OLD = 6 * 36e5;
@@ -31,7 +31,7 @@ const shell = async res => {
 const newest = async (e, key) => {
     try {
         const res = await fetch(e.request);
-        if (res.ok) { const copy = res.clone(); e.waitUntil(key === '/' ? shell(copy).then(r => put(APP, key, r)) : put(APP, key, copy)); }
+        if (res.ok) { const copy = res.clone(); e.waitUntil(key === '/' || key === '/editor' ? shell(copy).then(r => put(APP, key, r)) : put(APP, key, copy)); }
         return res;
     } catch (x) { const hit = await match(APP, key); if (hit) return hit; throw x; }
 };
@@ -60,8 +60,8 @@ self.addEventListener('fetch', e => {
     const asset = /^\/internalapi\/asset\/([0-9a-f]{32}\.\w+)\/get\/$/.exec(url.pathname);
     if (asset) return e.respondWith(forever(e, `/__asset/${asset[1]}`));
     if (url.origin !== location.origin) return;
-    // /privacy だけは別のファイル
-    if (request.mode === 'navigate') return e.respondWith(newest(e, url.pathname === '/privacy' ? '/privacy' : '/'));
+    // ほとんどのページは同じファイル。/privacy と、エディタと、その枠の中だけが違う
+    if (request.mode === 'navigate') return e.respondWith(newest(e, url.pathname === '/privacy' || url.pathname.startsWith('/vendor/') ? url.pathname : /^\/projects\/(\d+\/)?editor\/?$/.test(url.pathname) ? '/editor' : '/'));
     // 公開のものだけ。コメントは新しさが大事なので、いつもサーバーに聞く
     if (/^\/api\/(search|explore|featured|projects\/\d+(\/remixes)?|users\/[\w-]+(\/(projects|favorites))?|studios\/\d+(\/projects)?)$/.test(url.pathname)) return e.respondWith(quick(e).catch(offline));
     if (url.pathname.startsWith('/api/')) return;

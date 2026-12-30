@@ -46,6 +46,9 @@ const body = async (id, signal) => {
 /** 開きそうな作品の本体だけを、先に取っておく */
 export const prefetch = id => { if (!navigator.connection?.saveData && globalThis.caches) body(id).catch(() => {}); };
 
+/** エディタに渡す本体。素材はエディタが自分で取る @param {string} [token] 自分の作品の札。あれば、サーバーには聞かず、どこにも覚えない */
+export const loadBody = (id, {token} = {}) => (token ? fetchBytes(bodyAt(id, token), {secret: true}) : body(id));
+
 /** 作品が使う素材のファイル名 */
 export const assetsOf = project => [...new Set(project.targets.flatMap(t => [...t.costumes, ...t.sounds]).map(a => a.md5ext || `${a.assetId}.${a.dataFormat}`))].filter(n => /^[\w.-]+$/.test(n));
 

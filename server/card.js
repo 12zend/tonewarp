@@ -28,16 +28,16 @@ const tags = ({url, title, heading, text, image, size, wide = true, type = 'webs
     ].join('\n');
 };
 
-const PAGE = /^\/(projects|users|studios)\/([\w-]+)\/?$/;
+const PAGE = /^\/(?:(projects)\/(\d+)(?:\/editor)?|(users|studios)\/([\w-]+))\/?$/;
 /** 札に中身が要るページなら、それを読む API の場所 */
-export const source = path => { const m = PAGE.exec(path); return m && `/api/${m[1]}/${m[2]}`; };
+export const source = path => { const m = PAGE.exec(path); return m && `/api/${m[1] || m[3]}/${m[2] || m[4]}`; };
 
 /**
  * @param {string} origin このサイトの場所。ドメインが変わっても、届いた URL から決まる
  * @param {object | null} data source() の答え。取れなければ、サイト全体の札にする
  */
 export const makeCard = (origin, path, data) => {
-    const base = {url: origin + (path.replace(/(.)\/+$/, '$1')), image: `${origin}/card.png`, size: [1200, 630]}, kind = PAGE.exec(path)?.[1];
+    const base = {url: origin + (path.replace(/(.)\/+$/, '$1')), image: `${origin}/card.png`, size: [1200, 630]}, m = PAGE.exec(path), kind = m?.[1] || m?.[3];
     if (!data || !kind) return tags(base);
     if (kind === 'projects') {
         const title = data.title || 'Untitled';

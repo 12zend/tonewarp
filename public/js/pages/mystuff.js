@@ -8,6 +8,7 @@ import {describe} from '../describe.js';
 import {t} from '../i18n.js';
 import {nav} from '../nav.js';
 import {saveButton, supply} from '../sb3.js';
+import {shareButton} from '../share.js';
 import {createStage} from '../stage.js';
 import {studioCard} from './home.js';
 import {pick, tabs, url} from './lists.js';
@@ -41,7 +42,7 @@ export const stuff = ({query}) => {
         title: t('mine'), name: 'mystuff', dispose: stop,
         el: h('div', {class: 'page'}, h('header', {class: 'opening'}, h('h1', {class: 'display'}, t('mine')),
             h('div', {class: 'filters'}, tabs(t('kind'), shelves, shelf, k => url('/mystuff', {shelf: k, sort: k === 'studios' ? '' : sort})), shelf !== 'studios' && tabs(t('order'), sorts, sort, k => url('/mystuff', {shelf, sort: k})),
-                h('a', {class: 'ghost jump', href: `${config.scratch}/mystuff/`, target: '_blank', rel: 'noopener'}, t('project.scratch')))), body)
+                h('a', {class: 'btn jump', href: '/projects/editor'}, t('make')), h('a', {class: 'ghost', href: `${config.scratch}/mystuff/`, target: '_blank', rel: 'noopener'}, t('project.scratch')))), body)
     };
 };
 
@@ -68,7 +69,7 @@ export const own = ({stage: make = createStage}) => {
             undo.push(stage.dispose, notes.dispose);
             el.replaceChildren(stage.el, h('header', {class: 'headline'}, h('h1', {class: 'display'}, titleOf(p)),
                 h('p', {class: 'meta'}, h('span', null, t('mine.unshared')), p.modified && h('time', {datetime: p.modified}, t('mine.changed', {when: ago(p.modified)}))),
-                h('div', {class: 'acts'}, saveButton(p, goods.files), h('a', {class: 'ghost', href: `${config.scratch}/projects/${id}`, target: '_blank', rel: 'noopener'}, t('project.scratch')), h('a', {class: 'ghost', href: '/mystuff'}, t('mine'))),
+                h('div', {class: 'acts'}, h('a', {class: 'btn', href: `/projects/editor#${id}`}, t('inside')), shareButton(p, () => nav.go(`/projects/${id}`, {replace: true})), saveButton(p, goods.files), h('a', {class: 'ghost', href: `${config.scratch}/projects/${id}`, target: '_blank', rel: 'noopener'}, t('project.scratch')), h('a', {class: 'ghost', href: '/mystuff'}, t('mine'))),
                 h('p', {class: 'fine private'}, t('mine.private'))), notes.el);
             stage.layout();
         } catch (e) { if (now === turn) el.replaceChildren(failed(e, () => draw(account.user))); }

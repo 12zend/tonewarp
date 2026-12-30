@@ -9,7 +9,8 @@ import {home} from './pages/home.js';
 import {explore, search, studio, user} from './pages/lists.js';
 import {about, history as past} from './pages/more.js';
 import {check} from './pages/check.js';
-import {setLang, setTheme} from './prefs.js';
+import {setLang} from './prefs.js';
+import {shadeButton} from './shade.js';
 import {own, stuff} from './pages/mystuff.js';
 import {project} from './pages/project.js';
 
@@ -69,7 +70,7 @@ addEventListener('popstate', e => {
 });
 document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href]');
-    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === '/privacy') return;
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === '/privacy' || a.pathname.endsWith('/editor')) return;
     if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
     e.preventDefault();
     go(a.href, {replace: a.hasAttribute('data-replace')});
@@ -84,21 +85,16 @@ const drawMe = u => me.replaceChildren(u ? h('details', {class: 'menu'}, h('summ
 account.onchange(drawMe); drawMe(null);
 document.addEventListener('click', e => { const m = me.querySelector('details[open]'); if (m && (!m.contains(e.target) || e.target.closest('.menu-body'))) m.open = false; });
 document.addEventListener('keydown', e => { const m = e.key === 'Escape' && me.querySelector('details[open]'); if (m) { m.open = false; m.firstChild.focus(); } });
-/** 押すたびに明暗が入れ替わる。絵と名前は、押した後にどうなるかを表す */
-const shade = h('button', {class: 'ghost tool shade', type: 'button', onclick: () => setTheme(dark() ? 'light' : 'dark')}, icon('sun'), icon('moon'));
-const dark = () => document.documentElement.dataset.theme === 'dark';
-const nameShade = () => { const name = t(dark() ? 'theme.light' : 'theme.dark'); shade.setAttribute('aria-label', name); shade.title = name; };
-nameShade(); new MutationObserver(nameShade).observe(document.documentElement, {attributeFilter: ['data-theme']});
 /** もう1つの言語に切り替える。名前は、その言語で書く。狭い画面では短く */
 const [other, otherName, otherShort] = lang === 'ja' ? ['en', 'English', 'EN'] : ['ja', '日本語', 'JA'];
 const tongue = h('button', {class: 'ghost tongue', type: 'button', lang: other, 'aria-label': otherName, title: otherName, onclick: () => setLang(other)}, h('span', null, otherName), h('span', null, otherShort));
 document.getElementById('top').append(
     h('a', {class: 'wordmark', href: '/', 'data-nav': true, 'aria-label': 'tonewarp'}, h('img', {src: '/icon.svg', alt: '', width: 28, height: 28}), h('span', null, 'tonewarp')),
-    h('nav', {'aria-label': t('main')}, h('a', {class: 'ghost', href: '/explore', 'data-nav': true}, t('explore')), h('a', {class: 'ghost', href: '/history', 'data-nav': true}, t('history'))),
-    h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': t('search')}, icon('search')), shade, tongue, me));
+    h('nav', {'aria-label': t('main')}, h('a', {class: 'ghost', href: '/explore', 'data-nav': true}, t('explore')), h('a', {class: 'ghost', href: '/history', 'data-nav': true}, t('history')), h('a', {class: 'ghost', href: '/projects/editor'}, t('make'))),
+    h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': t('search')}, icon('search')), shadeButton(), tongue, me));
 const links = (title, list) => h('div', null, h('p', null, title), h('ul', null, list.map(([href, text]) => h('li', null, h('a', /^http/.test(href) ? {href, target: '_blank', rel: 'noopener'} : {href}, text)))));
 document.getElementById('foot').append(h('div', {class: 'foot'},
-    links(t('foot.projects'), [['/explore', t('mode.trending')], ['/explore?mode=popular', t('mode.popular')], ['/explore?mode=recent', t('mode.recent')], ['/history', t('history')], ['/mystuff', t('mine')]]),
+    links(t('foot.projects'), [['/explore', t('mode.trending')], ['/explore?mode=popular', t('mode.popular')], ['/explore?mode=recent', t('mode.recent')], ['/history', t('history')], ['/projects/editor', t('make')], ['/mystuff', t('mine')]]),
     links('tonewarp', [['/about', t('about')], ['/about#connect', t('foot.connect')], ['/check', t('check')], ['/privacy', t('privacy')], ['https://github.com/12zend/tonewarp', t('foot.source')]]),
     links('Scratch', [[config.scratch, 'Scratch'], [`${config.scratch}/community_guidelines`, t('foot.guidelines')]]),
     h('p', {class: 'legal'}, t('foot.legal'))));

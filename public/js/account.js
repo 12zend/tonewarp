@@ -44,6 +44,10 @@ export const scratch = {
     own: async project => { const d = await act('own', {project}); return {project: shape.project(d.project), shared: d.shared === true, token: d.token}; },
     /** @param {string} before 書き始めたときの文。Scratch の今の文と違えば、送らずに知らせる */
     describe: (project, field, text, before) => act('describe', {project, field, text, before}),
+    /** 作品を作る・保存する・共有する前の券をもらう。続きは step で、その券を見せる (save.js) */
+    begin: async args => (await act('begin', args)).ticket,
+    /** @param {'asset' | 'content' | 'picture' | 'share'} name */
+    step: (name, args) => act(name, args),
     /** @param {'love' | 'favorite'} kind */
     mark: async (kind, project, on) => (await act(kind, {project, on})).on,
     follow: async (name, on) => { follows = null; return (await act('follow', {name, on})).on; },

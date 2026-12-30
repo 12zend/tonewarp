@@ -301,6 +301,21 @@ test('自分の共有中の作品: sb3 の保存が出る。人の作品には�
     const done = openDialog(); b.button('Scratch のログインで続ける').click(); await done; assert.equal(saves().hidden, false);
     go('/projects/1001'); await b.until(() => saves()); assert.equal(saves().hidden, true);
 });
+test('作品のページのリミックス: 写しは共有していない状態で始まり、エディタへ移る。自分の作品には出ない', async () => {
+    await new Promise(r => setTimeout(r, 6000)); // 人よりずっと速く読んできたので、サーバーの歯止めが戻るのを待つ
+    const {nav} = await import('../public/js/nav.js'), S = site.mock.state, left = [], n = S.made.length, stay = nav.leave; nav.leave = x => left.push(x);
+    const mix = () => b.$$('main button').find(x => x.textContent === 'リミックス' && !x.hidden);
+    go('/projects/1003'); await b.until(() => mix() && b.$('h1')); assert.equal(b.$('main a[href="/projects/1003/editor"]').textContent, '中を見る');
+    mix().click(); await b.until(() => left.length); nav.leave = stay;
+    const x = S.made.at(-1); assert.equal(S.made.length, n + 1); assert.equal(x.remix.parent, 1003); assert.equal(x.history.shared, null); assert.deepEqual(left, [`/projects/editor#${x.id}`]);
+    go(`/projects/${OWN}`); await b.until(() => b.$(`main a[href="/projects/${OWN}/editor"]`)); assert.equal(mix(), undefined);
+});
+test('共有していない作品のページから共有する: 確かめるまで何も送らず、済むと公開のページへ移る', async () => {
+    const S = site.mock.state, x = S.made.at(-1), ask = async () => { b.button('共有する').click(); return b.until(() => b.$('dialog[open]')); };
+    go(`/mystuff/project#${x.id}`); await b.until(() => b.button('共有する')); assert.ok(b.$(`main a[href="/projects/editor#${x.id}"]`));
+    const d = await ask(); assert.ok(d.textContent.includes('だれでも')); d.close(); await b.until(() => !b.$('dialog[open]')); assert.equal(x.history.shared, null);
+    await ask(); b.button('だれでも見られるようにする').click(); await b.until(() => location.pathname === `/projects/${x.id}`); assert.ok(x.history.shared);
+});
 test('知らないページ / このサイトについて / ログアウト', async () => {
     go('/about'); assert.ok(b.text().includes('GPL-3.0'));
     go('/nothing'); assert.ok(b.text().includes('このページはありません'));

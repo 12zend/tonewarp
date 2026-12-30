@@ -3,7 +3,7 @@ import {h, icon} from './dom.js';
 import {t} from './i18n.js';
 import {inside} from './richtext.js';
 
-export const nav = {go: () => {}};
+export const nav = {go: () => {}, /** 別の作りのページ (エディタ) へ */ leave: href => location.assign(href)};
 
 /** 入力 → 行き先。Scratch の URL はそのページ、#タグ はタグの一覧、ほかは検索 */
 export const destination = text => {
