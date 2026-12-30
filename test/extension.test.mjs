@@ -6,7 +6,7 @@ import path from 'node:path';
 import {after, before, beforeEach, test} from 'node:test';
 import zlib from 'node:zlib';
 import {build, FILES} from '../tools/build-extension.mjs';
-import {ACCOUNT, OWN} from '../tools/mock-scratch.mjs';
+import {ACCOUNT, HIDDEN, OWN} from '../tools/mock-scratch.mjs';
 import {pack} from '../tools/package-extension.mjs';
 import {ACCESS, install, settle} from './chrome.mjs';
 import {boot} from './helper.mjs';
@@ -22,7 +22,7 @@ const code = async p => (await p).error?.code;
 
 test('ログイン: 名前と番号だけがページに返り、ログイン情報は拡張機能の外に出ない', async () => {
     const x = load();
-    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '3');
+    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '4');
     assert.deepEqual((await x.call('me')).data, {id: ACCOUNT.id, name: as});
     await x.call('comment', {as, kind: 'project', id: 1001, content: 'こんにちは'});
     await x.call('feed'); await x.call('mine', {project: 1001});
@@ -48,6 +48,31 @@ test('コメント: 断られた理由 / 空 / 長すぎ', async () => {
     const n = writes().length;
     assert.equal((await say('  ')).error.reason, 'isEmpty'); assert.equal((await say('あ'.repeat(501))).error.reason, 'isTooLong');
     assert.equal(writes().length, n);
+});
+test('私の作品: 公式の画面と同じ口から読む。共有していないものも入り、終わりのページは空になる', async () => {
+    const x = load(), list = (more = {}) => x.call('stuff', {as, shelf: 'all', sort: 'recent', page: 1, ...more});
+    const {data} = await list();
+    assert.deepEqual(data.items.map(i => [i.id, i.shared]), [[HIDDEN, false], [OWN, true]]); assert.equal(data.next, 2);
+    assert.deepEqual((await list({page: 2})).data, {items: [], next: null});
+    assert.deepEqual((await list({shelf: 'unshared', sort: 'views'})).data.items.map(i => i.id), [HIDDEN]);
+    const last = site.mock.state.calls.at(-1); assert.equal(last.path, '/site-api/projects/notshared/'); assert.deepEqual(last.query, {page: '1', ascsort: '', descsort: 'view_count'});
+    assert.deepEqual((await list({shelf: 'studios'})).data.items.map(i => [i.id, i.title, i.projects]), [[501, '週末ゲームジャム', 24]]);
+    // 1ページ目が無いのは、空ではなく失敗
+    site.mock.state.fail.push({path: '/site-api/projects/all/', status: 404, times: 1}); assert.equal(await code(list()), 'upstream');
+    const n = site.mock.state.calls.length;
+    for (const bad of [{shelf: '../x'}, {shelf: 'constructor'}, {sort: 'x&y'}, {page: 0}, {page: '1'}, {page: 1001}]) assert.equal(await code(list(bad)), 'input', JSON.stringify(bad));
+    assert.equal(site.mock.state.calls.length, n); assert.equal(await code(list({as: 'someone_else'})), 'changed');
+    assert.equal(writes().length, 0);
+    assert.equal(await code(load({agreed: false}).call('stuff', {as, shelf: 'all', sort: 'recent', page: 1})), 'consent');
+});
+test('自分の作品: 共有していないものも、本人にだけ札を渡す。ログインの合言葉は渡さない', async () => {
+    const x = load(), own = (project, more = {}) => x.call('own', {as, project, ...more});
+    const {data} = await own(HIDDEN);
+    assert.deepEqual([data.token, data.shared, data.project.title, data.project.author.username], [`token-${HIDDEN}`, false, 'ひみつの下書き #ないしょ', as]);
+    assert.equal((await own(OWN)).data.shared, true);
+    assert.equal(await code(own(1001)), 'notowner'); assert.equal(await code(own(99999)), 'gone'); assert.equal(await code(own('1')), 'input'); assert.equal(await code(own(HIDDEN, {as: 'x'})), 'changed');
+    const out = JSON.stringify(x.inbox); for (const s of ['demoSession', ACCOUNT.token, 'csrfValue1', 'token-1001']) assert.ok(!out.includes(s), s);
+    assert.ok(x.sent.every(r => ACCESS.includes(`${new URL(r.url).origin}/*`)));
 });
 test('プロフィールのコメント: 昔からの口に、同じ印を付けて送る。返事の HTML から番号と本文だけを返す', async () => {
     const x = load(), say = (content, more = {}) => x.call('profileComment', {as, name: 'yukidoke', content, ...more});
@@ -218,7 +243,7 @@ test('ストアの条件: 文言の長さ・アイコンの大きさ・同意し
     for (const m of [ja, en]) { assert.ok(m.name.message.length <= 75); assert.ok(m.description.message.replace(new URL(site.base).host, 'tonewarp.kobajin.com').length <= 132); }
     for (const [, k] of read('panel.html').toString().matchAll(/data-t="(\w+)"/g)) assert.ok(ja[k], k);
     for (const n of [16, 32, 48, 128]) assert.deepEqual([read(`icons/${n}.png`).readUInt32BE(16), read(`icons/${n}.png`).readUInt32BE(20)], [n, n]);
-    assert.ok(read('panel.js').includes(`TERMS = '3 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `3 ${ORIGIN}`'));
+    assert.ok(read('panel.js').includes(`TERMS = '4 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `4 ${ORIGIN}`'));
     for (const f of FILES) if (!f.endsWith('.png')) assert.ok(!/__(ORIGIN|HOST|MATCH)__/.test(read(f)), f);
 });
 test('提出用の ZIP: 一番上に manifest があり、元のファイルと同じ中身が入る', () => {

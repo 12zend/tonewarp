@@ -2,7 +2,7 @@
 // ログイン情報は、どのサーバーにもページにも渡さない。できることは、下の READS と WRITES に書いたものだけ
 const ORIGIN = '__ORIGIN__';
 /** 同意した内容。相手か、扱うもの・使い道が変わったら、もう一度聞く (panel.js と同じ値) */
-const TERMS = `3 ${ORIGIN}`;
+const TERMS = `4 ${ORIGIN}`;
 const SITE = 'https://scratch.mit.edu', API = 'https://api.scratch.mit.edu';
 const SCRATCH = {origins: [`${SITE}/*`, `${API}/*`]};
 
@@ -57,13 +57,23 @@ const session = async fresh => {
     return known = {id: Number(u.id) || null, name: u.username, token: u.token, at: Date.now()};
 };
 
-/** 作品の今の文。自分の作品かどうかは、Scratch の返事で確かめる */
-const textOf = async (n, s) => {
-    const {body} = await request(`${API}/projects/${n}`, {token: s.token});
+/** 自分の作品。共有していないものも読める。自分のものかどうかは、Scratch の返事で確かめる */
+const ownOf = async (n, s) => {
+    const {status, body} = await request(`${API}/projects/${n}`, {token: s.token});
+    if (status === 404) throw new Refused('gone');
     if (Number(body?.id) !== n) throw new Refused('upstream');
     if (body.author?.username !== s.name && !(s.id && Number(body.author?.id) === s.id)) throw new Refused('notowner');
+    return body;
+};
+const textOf = async (n, s) => {
+    const body = await ownOf(n, s);
     return {instructions: String(body.instructions ?? ''), description: String(body.description ?? '')};
 };
+/** 画面に出ている名前と同じ人のものだけを返す。Scratch のほうで、別の人に変わっていることがある */
+const holder = async as => { const s = await session(true); if (s.name !== as) throw new Refused('changed'); return s; };
+/** 「私の作品」の棚と並べ方 (昇順の鍵, 降順の鍵)。公開の API には無いので、公式の画面と同じ口を読む */
+const SHELVES = {all: 'projects/all', shared: 'projects/shared', unshared: 'projects/notshared', studios: 'galleries/all'};
+const SORTS = {recent: ['', ''], title: ['title', ''], views: ['', 'view_count'], loves: ['', 'love_count']};
 const READS = {
     me: async () => { const {id, name} = await session(true); return {id, name}; },
     /** フォロー中の人の新作 */
@@ -89,7 +99,27 @@ const READS = {
         return {love: love.body?.userLove === true, fave: fave.body?.userFavorite === true};
     },
     /** 書き直す前の、自分の作品の文 */
-    text: async ({project}) => { const n = idOf(project); return textOf(n, await session()); }
+    text: async ({project}) => { const n = idOf(project); return textOf(n, await session()); },
+    /** 私の作品。共有していないものと、参加しているスタジオも入る */
+    stuff: async ({shelf, sort, page, as}) => {
+        if (!Object.hasOwn(SHELVES, shelf) || !Object.hasOwn(SORTS, sort) || !(idOf(page) <= 1000)) bad();
+        await holder(as);
+        const [up, down] = SORTS[sort], {status, body} = await request(`${SITE}/site-api/${SHELVES[shelf]}/?page=${page}&ascsort=${up}&descsort=${down}`);
+        // 終わりを過ぎたページは 404 になる
+        if (status === 404 && page > 1) return {items: [], next: null};
+        if (status >= 400 || !Array.isArray(body)) throw new Refused('upstream');
+        return {items: body.map(({pk, fields: f}) => ({
+            id: pk, title: f?.title, shared: f?.isPublished, modified: f?.datetime_modified, views: f?.view_count, loves: f?.love_count, projects: f?.projecters_count
+        })), next: body.length ? page + 1 : null};
+    },
+    /** 自分の作品1つ。token は、作品の本体を配信サーバーから取るための、数分で切れる札 */
+    own: async ({project, as}) => {
+        const n = idOf(project), b = await ownOf(n, await holder(as));
+        if (typeof b.project_token !== 'string') throw new Refused('upstream');
+        return {token: b.project_token, shared: b.is_published ?? b.public, project: {
+            id: b.id, title: b.title, instructions: b.instructions, description: b.description, author: {id: b.author.id, username: b.author.username}, history: b.history, stats: b.stats, remix: b.remix, comments_allowed: b.comments_allowed
+        }};
+    }
 };
 
 /** 好き・お気に入り。Scratch での綴りは loves / favorites、応答は userLove / userFavorite */

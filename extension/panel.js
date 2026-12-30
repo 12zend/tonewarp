@@ -1,5 +1,5 @@
 // 拡張機能の画面。何を・何のために使うかを見せて同意をもらい、いつでもやめられるようにする
-const TERMS = '3 __ORIGIN__', SCRATCH = {origins: ['https://scratch.mit.edu/*', 'https://api.scratch.mit.edu/*']};
+const TERMS = '4 __ORIGIN__', SCRATCH = {origins: ['https://scratch.mit.edu/*', 'https://api.scratch.mit.edu/*']};
 const $ = id => document.getElementById(id), t = key => chrome.i18n.getMessage(key);
 const asked = Number(new URLSearchParams(location.search).get('tab')) || null;
 

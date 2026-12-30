@@ -30,9 +30,9 @@ const canDraw = () => {
     } catch { return false; }
 };
 /** 失敗した段階 → 画面に出す言葉。報告を読んだだけで、どこで止まったかが分かるようにする */
-const reason = (step, e) => {
+const reason = (step, e, secret) => {
     if (step === 'draw') return t('stage.no.gpu');
-    if (e.status === 404 || e.status === 403) return t('stage.no.project');
+    if (!secret && (e.status === 404 || e.status === 403)) return t('stage.no.project');
     const detail = e.status ? `HTTP ${e.status}` : String(e.message || e.name || '').slice(0, 120);
     return `${t({engine: 'stage.no.engine', data: 'stage.no.data', build: 'stage.no.build'}[step])}${detail ? ` (${detail})` : ''}`;
 };
@@ -47,9 +47,9 @@ export const caveats = (project, unsupported) => {
 
 /**
  * @param {{id: number, title: string}} card
- * @param {{user?: {name: string} | null, onstart?: () => void, ontime?: (secs: number) => void, load?: typeof loadProject, runtime?: typeof ttw}} [opt] ontime: 動かしていた秒数を、区切りごとに知らせる
+ * @param {{user?: {name: string} | null, onstart?: () => void, ontime?: (secs: number) => void, secret?: boolean, load?: typeof loadProject, runtime?: typeof ttw}} [opt] ontime: 動かしていた秒数を、区切りごとに知らせる / secret: 共有していない作品。公式の埋め込みでは見られないので、Scratch のページを開く
  */
-export const createStage = (card, {user = null, onstart = () => {}, ontime = () => {}, load = loadProject, runtime = ttw} = {}) => {
+export const createStage = (card, {user = null, secret = false, onstart = () => {}, ontime = () => {}, load = loadProject, runtime = ttw} = {}) => {
     const stop = new AbortController(), off = {signal: stop.signal};
     let player = null, canvas = null, monitors = null, raf = 0, size = [480, 360], down = false, running = false, since = 0, gone = false;
 
@@ -88,6 +88,7 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
     addEventListener('pagehide', tick, off);
 
     const official = (text, primary) => {
+        if (secret) return h('a', {class: primary ? 'btn' : 'link', href: `${config.scratch}/projects/${card.id}`, target: '_blank', rel: 'noopener'}, t('project.scratch'));
         const show = () => {
             tick(); running = false; since = 0;
             closePlayer();
@@ -198,7 +199,7 @@ export const createStage = (card, {user = null, onstart = () => {}, ontime = () 
             if (gone || e.name === 'AbortError') return;
             if (!(e instanceof Unsupported)) console.error(e);
             closePlayer(); bar.hidden = true;
-            note.replaceChildren(h('p', null, e instanceof Unsupported ? t('stage.no.old') : reason(step, e)), official(t('stage.official'), true));
+            note.replaceChildren(h('p', null, e instanceof Unsupported ? t('stage.no.old') : reason(step, e, secret)), official(t('stage.official'), true));
         }
     };
 

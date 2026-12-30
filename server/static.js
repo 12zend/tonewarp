@@ -12,8 +12,8 @@ const TYPES = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
     '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8'
 };
-/** 画面側で場所を分ける URL。どれも index.html を返す (public/_routes.json の並びと合わせる) */
-const PAGES = /^\/(|explore|search|history|about|projects\/\d+|users\/[\w-]+|check|studios\/\d+)\/?$/;
+/** 画面側で場所を分ける URL。どれも index.html を返す (public/_routes.json の並びと合わせる。ただし mystuff は、埋め込みに出すものが無いので、そちらには書かない) */
+const PAGES = /^\/(|explore|search|history|about|projects\/\d+|users\/[\w-]+|check|mystuff(?:\/project)?|studios\/\d+)\/?$/;
 
 /** @param {(req: Request, ip: string) => Promise<string>} card リンクの埋め込みに使う札 (server/card.js) */
 export const createStatic = (root, config, card) => {

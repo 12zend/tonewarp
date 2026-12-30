@@ -8,7 +8,7 @@ const failure = ({code, reason, now}) => Object.assign(new Error(code === 'rejec
 const version = () => document.documentElement.dataset.tonewarpConnect;
 export const hasExtension = () => config.demo || Number(version()) >= 2;
 /** 後から足した操作 → それができる版 */
-const SINCE = {profileComment: 3, text: 3, describe: 3};
+const SINCE = {profileComment: 3, text: 3, describe: 3, stuff: 4, own: 4};
 /** ログイン情報をサーバーに渡していた頃の版。もう使わない */
 export const hasOldExtension = () => version() === '1';
 

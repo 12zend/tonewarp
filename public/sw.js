@@ -4,7 +4,7 @@
 //   公開の API     6時間以内なら覚えているものをすぐ使い、裏で新しくする
 //   作品の素材     名前が中身のハッシュなので、1度取れば取り直さない
 // アカウントに関わる応答 (Cache-Control が public でないもの) は、決して覚えない
-const VERSION = 'v4', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
+const VERSION = 'v5', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
 const SHELL = ['/', '/style.css', '/icon.svg', '/js/boot.js'];
 const LIMIT = {[API]: 200, [ASSETS]: 3000};
 const OLD = 6 * 36e5;
@@ -55,7 +55,8 @@ const forever = async (e, key) => {
 
 self.addEventListener('fetch', e => {
     const {request} = e, url = new URL(request.url);
-    if (request.method !== 'GET') return;
+    // no-store は、共有していない作品を読むとき。覚えない
+    if (request.method !== 'GET' || request.cache === 'no-store') return;
     const asset = /^\/internalapi\/asset\/([0-9a-f]{32}\.\w+)\/get\/$/.exec(url.pathname);
     if (asset) return e.respondWith(forever(e, `/__asset/${asset[1]}`));
     if (url.origin !== location.origin) return;

@@ -192,6 +192,7 @@ main { flex: 1; width: 100%; }
 .slot > .comments { margin-top: 0; }
 .next { grid-area: next; margin-top: 32px; } .next .label { margin-bottom: 16px; }
 .headline .meta { margin-top: 14px; }
+.headline .private { margin-top: 20px; }
 .author { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--obsidian); overflow-wrap: anywhere; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
 .num { color: var(--graphite); font-weight: 400; font-variant-numeric: tabular-nums; }

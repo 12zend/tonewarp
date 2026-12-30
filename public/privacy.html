@@ -30,9 +30,10 @@
 <li><strong>ユーザー名、ユーザー番号、トークン:</strong> 誰のログインかを確かめるために、Scratch から受け取ります。トークンは操作に要る合言葉で、Scratch に送り返すだけです。</li>
 <li><strong>scratchcsrftoken という Cookie:</strong> 送信に Scratch が求める合札です。読んで、Scratch に送り返します。</li>
 <li><strong>送るもの:</strong> あなたが押したときの、作品・スタジオ・プロフィールへのコメント、好き、お気に入り、フォロー。自分の作品の「使い方」と「メモとクレジット」を保存したときの、その文。</li>
-<li><strong>受け取るもの:</strong> フォロー中の人とその新作、作品に好きやお気に入りを付けたかどうか、編集する自分の作品の今の文。</li>
+<li><strong>受け取るもの:</strong> フォロー中の人とその新作、作品に好きやお気に入りを付けたかどうか、編集する自分の作品の今の文。「私の作品」を開いたときの、自分の作品と参加しているスタジオの一覧。自分の作品を開いたときの、題名、文、作品の本体を取るための札。一覧と作品には、共有していないものも含みます。</li>
 </ul>
 <p>tonewarp のページに渡すのは、ユーザー名、ユーザー番号、操作の結果、受け取った一覧と文だけです。これらはページの表示とおすすめの計算に使い、サーバーには送りません。ただし、プロフィールや作品のページを開くと、自分のものでも、その名前や番号はほかのページと同じようにサーバーを通ります。</p>
+<p><strong>共有していない作品の題名、文、中身がサーバーを通ることはありません。</strong>「私の作品」から開くと、番号もサーバーに送りません。作品の本体と素材は、ブラウザーが Scratch から直接読み込み、履歴、おすすめ、このブラウザーの保存には入れません。sb3 ファイルも、このブラウザーの中で作ります。書きかけだけは、下に書いたとおり残します。</p>
 <p>これ以外には使いません。広告、信用の審査、AI の学習には使わず、売ることも、Scratch 以外に渡すこともありません。</p>
 
 <h2>保存する場所と期間</h2>
@@ -95,9 +96,10 @@
 <li><strong>Username, user number and token:</strong> received from Scratch to confirm whose login it is. The token is a key needed for actions and is only sent back to Scratch.</li>
 <li><strong>The cookie named scratchcsrftoken:</strong> Scratch requires it for sending. It is read and sent back to Scratch.</li>
 <li><strong>What is sent:</strong> the comments on projects, studios and profiles, loves, favorites and follows you make, and the instructions or the notes and credits of your own project when you save them.</li>
-<li><strong>What is received:</strong> who you follow and their new projects, whether you have loved or favorited a project, and the current text of your own project when you edit it.</li>
+<li><strong>What is received:</strong> who you follow and their new projects, whether you have loved or favorited a project, and the current text of your own project when you edit it. When you open “My stuff”, the list of your projects and the studios you are in. When you open your own project, its title, its text and a pass for getting the project itself. The list and the projects include ones you haven’t shared.</li>
 </ul>
 <p>The tonewarp page gets only your username, your user number, the results, and the lists and text received. It uses them for display and recommendations and does not send them to the server. If you open a profile or project page, though, its name or number passes through the server like any other page, even when it is your own.</p>
+<p><strong>The title, text and contents of projects you haven’t shared never pass through the server.</strong> When you open one from “My stuff”, its number isn’t sent to the server either. The browser loads the project and its assets straight from Scratch, and they are left out of your history, your recommendations and what this site stores in the browser. The sb3 file is also made inside this browser. Only drafts are kept, as described below.</p>
 <p>None of this is used for anything else. It is not used for advertising, credit decisions or AI training, not sold, and not given to anyone but Scratch.</p>
 
 <h2>Where things are kept, and for how long</h2>

@@ -3,13 +3,13 @@
     "message": "tonewarp connect"
   },
   "description": {
-    "message": "Lets the unofficial site __HOST__ send comments and loves with the Scratch login in this browser."
+    "message": "Lets the unofficial site __HOST__ send comments and loves and open your own projects with this browser’s Scratch login."
   },
   "ask_title": {
-    "message": "Let tonewarp act on Scratch for you?"
+    "message": "Use your Scratch account on tonewarp?"
   },
   "ask_lede": {
-    "message": "When you comment, love a project or edit the text of your own project on tonewarp, this extension sends it straight from this browser to Scratch. Nothing is read or sent until you agree."
+    "message": "When you comment, love a project or edit the text of your own project on tonewarp, this extension sends it straight from this browser to Scratch. It also lets the tonewarp page show your own projects, including unshared ones. Nothing is read or sent until you agree."
   },
   "what_h": {
     "message": "What is used"
@@ -21,7 +21,7 @@
     "message": "What it is for"
   },
   "use": {
-    "message": "When you press them, to send comments on projects, studios and profiles, loves, favorites and follows, and to replace the instructions and the notes and credits of your own projects. To get who you follow, their new projects, whether you have loved or favorited a project, and the current text of a project you edit. It is not used for ads and is not sold."
+    "message": "When you press them, to send comments on projects, studios and profiles, loves, favorites and follows, and to replace the instructions and the notes and credits of your own projects. To get who you follow, their new projects, and whether you have loved or favorited a project. When you open “My stuff”, to get the list of your projects and studios, and when you open a project, its title, text and contents. This includes unshared ones. It is not used for ads and is not sold."
   },
   "where_h": {
     "message": "Where it goes"
@@ -33,7 +33,7 @@
     "message": "Who can ask"
   },
   "site": {
-    "message": "Only this site can ask for these actions. Its page receives your username and the results, not your login."
+    "message": "Only this site can ask for these actions. Its page receives your username, the results, and the list and contents of your own projects, not your login. The page does not send the contents of your unshared projects to the tonewarp server."
   },
   "keep_h": {
     "message": "Storage"
@@ -66,10 +66,10 @@
     "message": "After you agree, the browser will ask you to allow access to two Scratch sites."
   },
   "on_title": {
-    "message": "tonewarp can act on Scratch for you"
+    "message": "You can use your Scratch account on tonewarp"
   },
   "on_lede": {
-    "message": "What you press on __HOST__ is sent with the Scratch login in this browser."
+    "message": "What you press on __HOST__, and opening your own projects, uses the Scratch login in this browser."
   },
   "stop_button": {
     "message": "Disconnect"

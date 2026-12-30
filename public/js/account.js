@@ -38,6 +38,10 @@ export const scratch = {
     mine: project => act('mine', {project}),
     /** 自分の作品の、今の「使い方」(instructions) と「メモとクレジット」(description) */
     text: project => act('text', {project}),
+    /** 私の作品。from は何ページ目か */
+    stuff: async (shelf, sort, page) => { const d = await act('stuff', {shelf, sort, page}); return {items: d.items.map(shelf === 'studios' ? shape.mineStudio : shape.mine).filter(Boolean), next: d.next}; },
+    /** 自分の作品1つ。共有していないものも読める */
+    own: async project => { const d = await act('own', {project}); return {project: shape.project(d.project), shared: d.shared === true, token: d.token}; },
     /** @param {string} before 書き始めたときの文。Scratch の今の文と違えば、送らずに知らせる */
     describe: (project, field, text, before) => act('describe', {project, field, text, before}),
     /** @param {'love' | 'favorite'} kind */
@@ -54,9 +58,13 @@ export const scratch = {
     }
 };
 
+let settle;
+/** 開いたときの自動ログインが、できたか、できないと分かった */
+export const settled = new Promise(r => { settle = r; });
 export const startAccount = async () => {
     // 前にログインしたことがあるなら、黙ってつなぎ直す
     if (store.autoConnect() && hasExtension()) await connect({quiet: true}).catch(() => {});
+    settle();
 };
 export const signOut = () => {
     store.setAutoConnect(false); set(null);

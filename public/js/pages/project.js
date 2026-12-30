@@ -9,6 +9,8 @@ import {nextTo} from '../feed.js';
 import {t} from '../i18n.js';
 import {describe} from '../describe.js';
 import {edits} from '../edits.js';
+import {nav} from '../nav.js';
+import {saveButton, supply} from '../sb3.js';
 import {createStage} from '../stage.js';
 import {store} from '../store.js';
 
@@ -38,7 +40,7 @@ export const project = ({params: [id], stage: make = createStage}) => {
         if (gone) return;
         const p = edits.apply(id, d);
         document.title = `${titleOf(p)} - tonewarp`;
-        const stage = make(p, {user: account.user, onstart: () => store.opened(p), ontime: secs => store.played(p, secs)});
+        const goods = supply(id), stage = make(p, {user: account.user, load: goods.load, onstart: () => store.opened(p), ontime: secs => store.played(p, secs)});
         undo.push(stage.dispose);
         const love = toggle(p, {path: 'love', kind: 'love', label: t('love'), number: p.loves}), fave = toggle(p, {path: 'favorite', kind: 'fave', label: t('favorite'), number: p.faves});
         const mine = u => {
@@ -46,11 +48,14 @@ export const project = ({params: [id], stage: make = createStage}) => {
             scratch.mine(p.id).then(m => { if (gone) return; love.know(m.love); fave.know(m.fave); }, () => {});
         };
         mine(account.user); undo.push(account.onchange(mine));
+        // sb3 の保存は、自分の作品にだけ出す
+        const keep = saveButton(p, goods.files), whose = u => { keep.hidden = !u || u.name.toLowerCase() !== p.author?.name.toLowerCase(); };
+        whose(account.user); undo.push(account.onchange(whose));
         const copy = h('button', {class: 'ghost', onclick: async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname); toast(t('project.copied')); } catch { toast(t('project.copy.failed')); } }}, t('project.copy'));
         const headline = h('header', {class: 'headline'},
             h('h1', {class: 'display'}, titleOf(p)),
             h('p', {class: 'meta'}, p.author && h('a', {class: 'author', href: `/users/${p.author.name}`}, face(p.author, 24), p.author.name), p.shared && h('time', {datetime: p.shared}, t('project.shared', {when: ago(p.shared)})), h('span', null, t('views.n', {n: count(p.views)})), h('span', null, t('remixes.n', {n: count(p.remixes)})), p.remixOf && h('a', {href: `/projects/${p.remixOf}`}, t('project.origin'))),
-            h('div', {class: 'acts'}, love.el, fave.el, copy, h('a', {class: 'ghost', href: `${config.scratch}/projects/${p.id}`, target: '_blank', rel: 'noopener'}, t('project.scratch'))));
+            h('div', {class: 'acts'}, love.el, fave.el, copy, keep, h('a', {class: 'ghost', href: `${config.scratch}/projects/${p.id}`, target: '_blank', rel: 'noopener'}, t('project.scratch'))));
         const notes = describe(p);
         undo.push(notes.dispose);
         const talk = comments('projects', id, {open: p.comments}), list = h('div', {class: 'stack'}, skeleton(4)), next = h('aside', {class: 'section next', 'aria-labelledby': 'next-title'}, h('h2', {class: 'label', id: 'next-title'}, t('project.next')), list);
@@ -58,6 +63,13 @@ export const project = ({params: [id], stage: make = createStage}) => {
         el.replaceChildren(stage.el, headline, notes.el, talk.el, next);
         stage.layout();
         nextTo(p).then(l => { if (gone) return; if (l.length) list.replaceChildren(...l.slice(0, 8).map(c => card(c))); else next.remove(); }, () => { if (!gone) next.remove(); });
-    }).catch(e => { if (!gone) el.replaceChildren(failed(e)); });
+    }).catch(e => {
+        if (gone) return;
+        el.replaceChildren(failed(e));
+        if (e.status !== 404) return;
+        // 共有していない自分の作品なら、自分だけのページで開く
+        const try_ = u => { if (u) scratch.own(Number(id)).then(d => { if (!gone && !d.shared) nav.go(`/mystuff/project#${id}`, {replace: true}); }, () => {}); };
+        try_(account.user); undo.push(account.onchange(try_));
+    });
     return {title: t('project'), name: 'project', el, ready, live: true, dispose: () => { gone = true; for (const f of undo) f(); }};
 };

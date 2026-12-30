@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
-import {ACCOUNT, MUSIC, OLD, OWN} from '../tools/mock-scratch.mjs';
+import {ACCOUNT, HIDDEN, MUSIC, OLD, OWN} from '../tools/mock-scratch.mjs';
 import {build} from '../tools/build-extension.mjs';
 import {install} from './chrome.mjs';
 import {boot} from './helper.mjs';
 import {browse} from './browser.mjs';
 
-let site, b, Player, store, go, ext;
+let site, b, Player, store, go, ext, account, openDialog;
 /** 組み立てた拡張機能を、このページに入れる。ページとのやりとりは本物のコードどうし */
 const addExtension = () => {
     const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tonewarp-page-')), 'dist'), hears = [];
@@ -25,6 +25,7 @@ before(async () => {
     ({go} = await import('../public/js/main.js'));
     ({Player} = await import('./fake-player.mjs'));
     ({store} = await import('../public/js/store.js'));
+    ({account, openDialog} = await import('../public/js/account.js'));
 });
 after(() => { b.close(); site.close(); });
 
@@ -244,6 +245,62 @@ test('接続の確認のページ', async () => {
     b.button('もう一度調べる').click();
     await b.until(() => b.text().includes('Scratch がこのサーバーからの通信を断っています (403)'));
 });
+test('私の作品: ログインしていなければ、ログインを勧める。ログインすると一覧が出て、絞り込める', async () => {
+    if (account.user) { b.button('ログアウト').click(); await b.until(() => !account.user); }
+    go('/mystuff'); await b.until(() => b.text().includes('ログインすると、自分の作品が出ます'));
+    b.$$('main button').find(x => x.textContent === 'ログイン').click(); b.button('Scratch のログインで続ける').click();
+    await b.until(() => b.$$('main .card h3').length === 2);
+    assert.deepEqual(b.$$('main .card h3 a').map(a => a.getAttribute('href')), [`/mystuff/project#${HIDDEN}`, `/projects/${OWN}`]);
+    assert.deepEqual(b.$$('main .card .meta').map(m => m.firstChild.textContent), ['非公開', '共有中']);
+    go('/mystuff?shelf=unshared&sort=title'); await b.until(() => b.$$('main .card h3').length === 1 && b.text().includes('ひみつの下書き'));
+    assert.ok(site.mock.state.calls.some(c => c.path === '/site-api/projects/notshared/' && c.query.ascsort === 'title'));
+    go('/mystuff?shelf=studios'); await b.until(() => b.text().includes('週末ゲームジャム')); assert.equal(b.$('main .card a.cover').getAttribute('href'), '/studios/501');
+});
+test('非公開の作品: 再生、編集、sb3 の保存ができ、サーバーにも、この端末の履歴にも、何も残らない', async () => {
+    go('/mystuff'); await b.until(() => b.$$('main .card h3').length === 2);
+    const n = b.seen.length, before = site.mock.state.calls.length, boxes = new Map(), kept = JSON.stringify(localStorage);
+    globalThis.caches = {open: async k => { boxes.set(k, 1); throw new Error('使わないはず'); }};
+    b.$$('main .card a.cover')[0].click();
+    const flag = await b.until(() => { const x = b.button('始める'); return x && !x.disabled && x; });
+    assert.equal(location.pathname + location.hash, `/mystuff/project#${HIDDEN}`); assert.equal(b.$('h1').textContent, 'ひみつの下書き #ないしょ');
+    flag.click(); Player.last.step(3);
+    // 直す
+    b.$$('.notes .link').find(x => x.getAttribute('aria-label') === '使い方を編集').click();
+    const area = await b.until(() => b.$('.notes textarea')); area.value = 'ひみつの説明'; area.dispatchEvent(new Event('input'));
+    b.$('.notes form').dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => b.$('.notes .prose').textContent === 'ひみつの説明');
+    // 保存する
+    const made = [], create = URL.createObjectURL, revoke = URL.revokeObjectURL, later = globalThis.setTimeout; let name = null;
+    // 1分後の後片付けは待たない
+    globalThis.setTimeout = (f, ms, ...a) => { const x = later(f, ms, ...a); if (ms === 60e3) x.unref(); return x; };
+    URL.createObjectURL = x => { made.push(x); return 'blob:x'; }; URL.revokeObjectURL = () => {};
+    const click = HTMLElement.prototype.click; HTMLElement.prototype.click = function () { if (this.download) name = this.download; else click.call(this); };
+    try { b.button('sb3 を保存').click(); await b.until(() => made.length && b.button('sb3 を保存')); } finally { globalThis.setTimeout = later; URL.createObjectURL = create; URL.revokeObjectURL = revoke; HTMLElement.prototype.click = click; }
+    assert.equal(name, 'ひみつの下書き #ないしょ.sb3');
+    const {unzip} = await import('../public/vendor/ttw/web/sb3.js'), files = await unzip(new Uint8Array(await made[0].arrayBuffer()));
+    assert.equal(files.size, 3); assert.ok(JSON.parse(new TextDecoder().decode(files.get('project.json'))).targets.length);
+    go('/about'); delete globalThis.caches;
+    // 通信: tonewarp のサーバーには1つも聞いていない
+    const asked = b.seen.slice(n); assert.ok(asked.length > 0 && !asked.some(x => /^\w+ \/api\//.test(x)), asked.join('\n'));
+    assert.ok(!site.mock.state.calls.slice(before).some(c => c.path === `/projects/${HIDDEN}` && !c.headers['x-token']), 'サーバーからの問い合わせが無い');
+    assert.equal(JSON.stringify(localStorage), kept); assert.equal(boxes.size, 0);
+    assert.ok(!b.heard.some(x => x.includes('ひみつの') || x.includes(`token-${HIDDEN}`)));
+    // ほかの人が番号を知っていても、API にも埋め込みにも出ない
+    assert.equal((await fetch(`/api/projects/${HIDDEN}`)).status, 404); assert.equal((await fetch(`/api/projects/${HIDDEN}/token`)).status, 404);
+    for (const p of [`/projects/${HIDDEN}`, '/mystuff', '/mystuff/project']) { const r = await fetch(p), html = await r.text(); assert.equal(r.status, 200, p); assert.ok(!html.includes('ひみつの') && !html.includes(`_480x360`), p); }
+});
+test('非公開の作品: 普通の URL で開いても、自分のものなら開ける。ログアウトすると消える', async () => {
+    go(`/projects/${HIDDEN}`); await b.until(() => location.hash === `#${HIDDEN}` && b.$('h1')?.textContent.includes('ひみつの下書き'));
+    b.button('ログアウト').click(); await b.until(() => !b.text().includes('ひみつ') && b.text().includes('ログインすると'));
+    assert.equal(Player.last.gone, true);
+    go('/mystuff'); await b.until(() => b.text().includes('ログインすると')); assert.ok(!b.text().includes('ひみつ'));
+});
+test('自分の共有中の作品: sb3 の保存が出る。人の作品には出ない', async () => {
+    const saves = () => b.$$('main button').find(x => x.textContent === 'sb3 を保存');
+    go(`/projects/${OWN}`); await b.until(() => saves()); assert.equal(saves().hidden, true, 'ログインしていない');
+    const done = openDialog(); b.button('Scratch のログインで続ける').click(); await done; assert.equal(saves().hidden, false);
+    go('/projects/1001'); await b.until(() => saves()); assert.equal(saves().hidden, true);
+});
 test('知らないページ / このサイトについて / ログアウト', async () => {
     go('/about'); assert.ok(b.text().includes('GPL-3.0'));
     go('/nothing'); assert.ok(b.text().includes('このページはありません'));
@@ -256,7 +313,6 @@ test('tonewarp のサーバーには、読む通信しか行かない', () => {
     assert.ok(!b.seen.some(x => (x.includes(ACCOUNT.username) && !x.startsWith(`GET /api/users/${ACCOUNT.username}/projects`)) || x.includes('/api/me')));
 });
 test('拡張機能: やめるとログアウトする / 古い版は入れ替えを頼む', async () => {
-    const {account, openDialog} = await import('../public/js/account.js');
     const done = openDialog(); b.button('Scratch のログインで続ける').click();
     assert.equal(await done, true); assert.equal(account.user.name, ACCOUNT.username); assert.equal(store.autoConnect(), true);
     await (await ext.panel()).press('stop');

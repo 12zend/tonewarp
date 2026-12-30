@@ -30,7 +30,7 @@ export const projects = Array.from({length: 144}, (_, i) => {
 /** 特別な作品: Scratch 2 形式 / 簡易対応のブロック入り */
 export const OLD = 1144, MUSIC = 1004;
 /** デモのアカウントの作品 */
-export const OWN = 1201;
+export const OWN = 1201, HIDDEN = 1202;
 const kindOf = p => ['walk', 'spiral', 'chase'][(p.id - 1001) % 3];
 
 const thumbnail = p => {
@@ -53,8 +53,11 @@ const studio = {id: 501, title: '週末ゲームジャム', description: '2日�
 
 export const createMock = () => {
     const work = {...structuredClone(projects[0]), id: OWN, title: 'わたしの作品', instructions: '矢印キーで動きます。', description: '音は自分で作りました。', author: {...user(0), id: ACCOUNT.id, username: ACCOUNT.username}, remix: {parent: null, root: null}, project_token: `token-${OWN}`};
-    const find = n => (n === OWN ? work : projects.find(y => y.id === n));
-    const state = {loves: new Set(), favorites: new Set(), follows: new Set(['pixelmugi', 'nori-lab']), token: ACCOUNT.token, next: 70001, own: work, calls: [], fail: [], comments: new Map()};
+    /** 共有していない作品。持ち主の合言葉が無ければ、無いのと同じに見える */
+    const secret = {...structuredClone(work), id: HIDDEN, title: 'ひみつの下書き #ないしょ', instructions: 'まだ誰にも見せていません。', description: '', public: false, is_published: false, visibility: 'notvisible', history: {created: day(3), modified: day(0), shared: null}, stats: {views: 0, loves: 0, favorites: 0, remixes: 0}, project_token: `token-${HIDDEN}`};
+    const find = n => (n === OWN ? work : n === HIDDEN ? secret : projects.find(y => y.id === n));
+    const shelf = {all: [secret, work], shared: [work], notshared: [secret]};
+    const state = {loves: new Set(), favorites: new Set(), follows: new Set(['pixelmugi', 'nori-lab']), token: ACCOUNT.token, next: 70001, own: work, secret, shelf, calls: [], fail: [], comments: new Map()};
     const said = (n, i, text, extra = {}) => ({id: n, parent_id: null, commentee_id: null, content: text, datetime_created: day(i), datetime_modified: day(i), visibility: 'visible', author: {id: 9000 + i % 8, username: PEOPLE[i % 8], scratchteam: false, image: ''}, reply_count: 0, ...extra});
     const listOf = key => {
         if (!state.comments.has(key)) state.comments.set(key, [
@@ -133,6 +136,15 @@ export const createMock = () => {
             return send(200, box(c), html);
         }
 
+        // --- 私の作品 --- 1ページ40件。終わりを過ぎると 404
+        if ((m = /^\/site-api\/(projects|galleries)\/(all|shared|notshared)\/$/.exec(p))) {
+            if (!signed) return send(403, {});
+            const page = Number(u.searchParams.get('page') || 1), list = m[1] === 'galleries' ? [{pk: studio.id, model: 'galleries.gallery', fields: {title: studio.title, projecters_count: 24, curators_count: 4, owner: {pk: 9001, username: PEOPLE[1]}, thumbnail_url: ''}}]
+                : [...shelf[m[2]]].sort((a, c) => (u.searchParams.get('ascsort') === 'title' ? (a.title < c.title ? -1 : 1) : 0)).map(x => ({pk: x.id, model: 'projects.project', fields: {title: x.title, isPublished: x.is_published, view_count: x.stats.views, love_count: x.stats.loves, favorite_count: x.stats.favorites, remixers_count: x.stats.remixes, commenters_count: 0, creator: {pk: ACCOUNT.id, username: ACCOUNT.username}, datetime_created: x.history.created, datetime_modified: x.history.modified, datetime_shared: x.history.shared, thumbnail_url: ''}}));
+            const at = (page - 1) * 40;
+            return page > 1 && at >= list.length ? send(404, {}) : send(200, list.slice(at, at + 40));
+        }
+
         // --- 一覧 ---
         const search = u.searchParams.get('q') || '', mode = u.searchParams.get('mode'), hit = x => search === '*' || `${x.title} ${x.instructions} ${x.description} ${x.author.username}`.toLowerCase().includes(search.toLowerCase().replace(/^#/, ''));
         if (p === '/search/projects' || p === '/explore/projects') return send(200, cut(sorted(projects.filter(hit), mode)));
@@ -143,12 +155,12 @@ export const createMock = () => {
         }
         if ((m = /^\/projects\/(\d+)$/.exec(p)) && q.method === 'PUT') {
             const x = find(+m[1]), d = JSON.parse(body);
-            if (!token || x !== work) return send(403, {code: 'Forbidden'});
+            if (!token || (x !== work && x !== secret)) return send(403, {code: 'Forbidden'});
             if (Object.values(d).some(v => v.includes('だめな言葉'))) return send(400, {code: 'BadRequest'});
-            Object.assign(work, d);
-            return send(200, work);
+            Object.assign(x, d);
+            return send(200, x);
         }
-        if ((m = /^\/projects\/(\d+)$/.exec(p))) { const x = find(+m[1]); return x ? send(200, x) : send(404, {code: 'NotFound', message: ''}); }
+        if ((m = /^\/projects\/(\d+)$/.exec(p))) { const x = find(+m[1]); return x && (x !== secret || token) ? send(200, x) : send(404, {code: 'NotFound', message: ''}); }
         if ((m = /^\/projects\/(\d+)\/remixes$/.exec(p))) return send(200, cut(projects.filter(x => x.remix.parent === +m[1])));
         if ((m = /^\/users\/([\w-]+)\/projects\/(\d+)\/comments(?:\/(\d+)\/replies)?$/.exec(p))) return send(200, cut(m[3] ? [...(+m[3] === 60001 ? [reply] : []), ...(state.replies || []).filter(x => x.parent_id === +m[3])] : listOf(`project${m[2]}`)));
         if ((m = /^\/studios\/(\d+)\/comments(?:\/(\d+)\/replies)?$/.exec(p))) return send(200, cut(m[2] ? [reply] : listOf(`studio${m[1]}`)));

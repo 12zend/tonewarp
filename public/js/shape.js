@@ -40,6 +40,10 @@ export const makeShapes = ({hosts}) => {
         comments: p.comments_allowed !== false, created: str(p.history?.created, 40) || null
     });
 
+    /** 「私の作品」の1つ。共有しているか分からなければ、していないものとして扱う */
+    const mine = f => { const n = id(f?.id); return n && {id: n, title: str(f.title, 200), thumb: thumb(n), shared: f.shared === true, modified: str(f.modified, 40) || null, views: num(f.views), loves: num(f.loves)}; };
+    const mineStudio = f => { const n = id(f?.id); return n && {id: n, title: str(f.title, 200), thumb: studioThumb(n), projects: num(f.projects)}; };
+
     const studio = s => {
         const n = id(s?.id);
         return n && {id: n, title: str(s.title, 200), about: str(s.description), thumb: studioThumb(n), cover: studioThumb(n, true), followers: num(s.stats?.followers), projects: num(s.stats?.projects), comments: s.comments_allowed !== false, modified: str(s.history?.modified, 40) || null};
@@ -74,5 +78,5 @@ export const makeShapes = ({hosts}) => {
     };
     const profile = u => ({...user(u), photo: face(id(u.id), 500), bio: str(u.profile?.bio), status: str(u.profile?.status), country: str(u.profile?.country, 80), joined: str(u.history?.joined, 40) || null});
 
-    return {card, cards, project, studio, studios, studioCards, comment, comments, featured, profile, user, face};
+    return {card, cards, project, mine, mineStudio, studio, studios, studioCards, comment, comments, featured, profile, user, face};
 };

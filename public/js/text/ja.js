@@ -21,6 +21,10 @@ export default {
     'why.follow': 'フォロー中', 'why.remix': '遊んだ作品のリミックス', 'why.author': '{name} の作品をよく遊ぶため', 'why.tag': '#{name} をよく選ぶため',
 
     'follow': 'フォロー', 'follow.on': 'フォロー中', 'follow.why': '{name} をフォローするにはログインが必要です。', 'user.joined': '{when}に登録', 'user.about': '私について', 'user.work': '取り組んでいること',
+    'mine': '私の作品', 'mine.shared': '共有中', 'mine.unshared': '非公開', 'mine.changed': '{when}に更新', 'mine.none': 'ここには何もありません', 'mine.login': 'ログインすると、自分の作品が出ます', 'mine.login.why': '自分の作品の一覧と、共有していない作品を見るのに使います。', 'mine.private': '共有していないので、あなただけが見られます。内容は Scratch からこのブラウザーに直接届き、tonewarp のサーバーは通りません。',
+    'shelf.all': 'すべて', 'shelf.shared': '共有中', 'shelf.unshared': '非公開', 'shelf.studios': 'スタジオ', 'sort.recent': '更新順', 'sort.title': '題名', 'sort.views': '表示数', 'sort.loves': '好き',
+    'sb3.save': 'sb3 を保存', 'sb3.busy': '集めています', 'sb3.done': 'sb3 ファイルを保存しました', 'sb3.lost': 'sb3 ファイルを保存しました。Scratch に残っていない素材 {n} 個は入っていません', 'sb3.old': 'Scratch 3 より前の形式なので、sb3 にできません', 'sb3.failed': '集められませんでした。時間をおいてもう一度お試しください',
+
     'user.projects': '共有している作品', 'user.projects.none': '共有している作品はありません', 'user.favorites': 'お気に入り', 'user.favorites.none': 'お気に入りはありません', 'studio.projects': '作品',
 
     'project': '作品', 'project.shared': '{when}に共有', 'project.origin': 'リミックス元', 'project.copy': 'リンクをコピー', 'project.copied': 'リンクをコピーしました', 'project.copy.failed': 'コピーできませんでした。アドレスバーからコピーしてください',
@@ -42,7 +46,7 @@ export default {
     'history.lede': 'この端末にだけ保存され、おすすめを選ぶのに使います。', 'history.played': '遊んだ作品', 'history.none': '遊んだ作品はまだありません', 'history.find': '作品をさがす', 'history.clear': '履歴を消す', 'history.cleared': '履歴を消しました',
     'history.sure': '履歴、選んだジャンル、おすすめをこの端末から消します。元に戻せません。',
 
-    'account.title': 'Scratch アカウントでログイン', 'account.lede': 'コメント、好き、お気に入り、フォローと、自分の作品の文の編集に使います。', 'account.go': 'Scratch のログインで続ける', 'account.asking': '拡張機能の確認画面を開きました。読んで決めると、ここに戻ります。', 'account.done': '{name} でログインしました',
+    'account.title': 'Scratch アカウントでログイン', 'account.lede': 'コメント、好き、お気に入り、フォローと、自分の作品を見る、直すのに使います。', 'account.go': 'Scratch のログインで続ける', 'account.asking': '拡張機能の確認画面を開きました。読んで決めると、ここに戻ります。', 'account.done': '{name} でログインしました',
     'account.out': 'ログアウトしました。Scratch のほうはログインしたままです', 'account.scratch': 'Scratch を開く', 'account.how': 'このブラウザーの Scratch のログインを使い、拡張機能が Scratch に直接送ります。ログイン情報は tonewarp のサーバーに渡りません。',
     'account.demo': 'デモです。架空のアカウント demo_user で試せます。何を送っても誰にも届きません。', 'account.get': '拡張機能を使う', 'account.get.text': 'tonewarp connect を入れると、このブラウザーの Scratch のログインをそのまま使えます。', 'account.get.link': '入れ方',
     'account.old': '拡張機能を新しくしてください', 'account.old.text': '入っている tonewarp connect は古い版で、もう使えません。新しい版に入れ替えてください。',
@@ -53,7 +57,7 @@ export default {
 
     'about.lede': 'Scratch の作品を TurboTurboWarp で動かす、非公式のサイトです。', 'about.rights': 'Scratch 財団と Scratch チームは関わっていません。作品とコメントの権利は、それぞれの作者にあります。',
     'about.recs': 'おすすめ', 'about.recs.text': '遊んだ時間、「好き」と「お気に入り」、選んだジャンルをもとに、この端末の中で順番を決めています。履歴はサーバーに送りません。ただし、候補を探すときに、よく遊ぶタグや作者の名前で検索します。', 'about.recs.link': '履歴を見る',
-    'about.connect': 'Scratch のログインを使う', 'about.connect.text': 'コメント、好き、お気に入り、フォロー、自分の作品の文の編集は、拡張機能 tonewarp connect が、このブラウザーから Scratch に直接送ります。あなたのアカウントの操作として、Scratch にもそのまま表示されます。Scratch のコミュニティ・ガイドラインを守って使ってください。',
+    'about.connect': 'Scratch のログインを使う', 'about.connect.text': 'コメント、好き、お気に入り、フォロー、自分の作品の文の編集は、拡張機能 tonewarp connect が、このブラウザーから Scratch に直接送ります。共有していない自分の作品も、同じように Scratch から直接受け取ります。あなたのアカウントの操作として、Scratch にもそのまま表示されます。Scratch のコミュニティ・ガイドラインを守って使ってください。',
     'about.connect.why': 'ブラウザーは、Scratch のログインを別のサイトに使わせません。そのため、この拡張機能が必要です。初めて使うときに、使うものと使い道を示して、使ってよいかを聞きます。', 'about.connect.here': 'このブラウザーには拡張機能が入っています。',
     'about.step1': '{repo}をダウンロードし、{code} を実行します。', 'about.repo': 'リポジトリ', 'about.step2': 'Chrome か Edge で {code} を開き、「デベロッパー モード」をオンにします。', 'about.step3': '「パッケージ化されていない拡張機能を読み込む」で {code} を選びます。', 'about.step4': 'このページを読み込み直し、右上の「ログイン」を押します。',
     'about.privacy': 'ログイン情報は tonewarp のサーバーに渡りません。くわしくは{link}にあります。',
@@ -68,7 +72,7 @@ export default {
     'ext.signedout': 'このブラウザーでは Scratch にログインしていません。Scratch でログインしてから、もう一度押してください。', 'ext.banned': 'このアカウントは Scratch で停止されています。', 'ext.consent': '拡張機能での確認がまだです。「ログイン」を押してください。', 'ext.declined': '接続していません。ログイン情報は使っていません。',
     'ext.gesture': '時間がたったので、送っていません。もう一度押してください。', 'ext.changed': 'Scratch のアカウントが変わっていたので、送っていません。名前を確かめて、もう一度押してください。', 'ext.limit': '続けて送りすぎです。少し待ってからもう一度お試しください。', 'ext.self': '自分はフォローできません。',
     'ext.denied': 'Scratch に断られました。このアカウントではできない操作かもしれません。', 'ext.busy': 'Scratch が混み合っています。少し待ってからもう一度お試しください。', 'ext.upstream': 'Scratch につながりませんでした。時間をおいてもう一度お試しください。', 'ext.offline': 'Scratch につながりませんでした。インターネットの接続を確かめてください。',
-    'ext.unsure': '返事がなく、Scratch に届いたか分かりません。送り直す前に、ページを読み込み直して確かめてください。', 'ext.old': '入っている拡張機能は古い版で、この操作はまだできません。新しい版に入れ替えてください。', 'ext.notowner': 'あなたの作品ではないので、書き直せません。', 'ext.conflict': 'まだ保存していません。', 'ext.unfit': 'Scratch の不適切な言葉の検査に引っかかり、保存できませんでした。言い回しを変えてみてください。', 'ext.toolong': '5000文字までです。', 'ext.late': '拡張機能から返事がありません。ページを読み込み直してください。', 'ext.broken': '拡張機能がうまく動きませんでした。ページを読み込み直してください。',
+    'ext.unsure': '返事がなく、Scratch に届いたか分かりません。送り直す前に、ページを読み込み直して確かめてください。', 'ext.old': '入っている拡張機能は古い版で、この操作はまだできません。新しい版に入れ替えてください。', 'ext.gone': '見つかりませんでした。削除されたか、別のアカウントの作品かもしれません。', 'ext.notowner': 'あなたの作品ではありません。', 'ext.conflict': 'まだ保存していません。', 'ext.unfit': 'Scratch の不適切な言葉の検査に引っかかり、保存できませんでした。言い回しを変えてみてください。', 'ext.toolong': '5000文字までです。', 'ext.late': '拡張機能から返事がありません。ページを読み込み直してください。', 'ext.broken': '拡張機能がうまく動きませんでした。ページを読み込み直してください。',
 
     // Scratch がコメントを断った理由
     'no.other': 'Scratch がコメントを受け付けませんでした。', 'no.isEmpty': 'コメントが空です。', 'no.isFlood': '続けて送るには早すぎます。30秒ほど待ってください。', 'no.isBad': 'Scratch の不適切な言葉の検査に引っかかりました。言い回しを変えてみてください。', 'no.hasChatSite': '監視されていないチャットへのリンクは送れません。',

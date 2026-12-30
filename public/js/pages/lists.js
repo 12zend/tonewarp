@@ -9,9 +9,9 @@ import {searchBox} from '../nav.js';
 import {plain} from '../richtext.js';
 import {GENRES, studioCard} from './home.js';
 
-const tabs = (label, list, now, href) => h('nav', {class: 'tabs', 'aria-label': label}, list.map(([k, name]) => h('a', {class: 'ghost', href: href(k), 'aria-current': k === now ? 'page' : null, 'data-replace': true}, name)));
-const pick = (q, name, list) => (list.some(([k]) => k === q.get(name)) ? q.get(name) : list[0][0]);
-const url = (path, q) => { const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v)).toString(); return path + (s ? `?${s}` : ''); };
+export const tabs = (label, list, now, href) => h('nav', {class: 'tabs', 'aria-label': label}, list.map(([k, name]) => h('a', {class: 'ghost', href: href(k), 'aria-current': k === now ? 'page' : null, 'data-replace': true}, name)));
+export const pick = (q, name, list) => (list.some(([k]) => k === q.get(name)) ? q.get(name) : list[0][0]);
+export const url = (path, q) => { const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v)).toString(); return path + (s ? `?${s}` : ''); };
 
 export const explore = ({query}) => {
     const modes = ['trending', 'popular', 'recent'].map(k => [k, t(`mode.${k}`)]), mode = pick(query, 'mode', modes), tag = (query.get('tag') || '').slice(0, 60);

@@ -10,10 +10,11 @@ import {explore, search, studio, user} from './pages/lists.js';
 import {about, history as past} from './pages/more.js';
 import {check} from './pages/check.js';
 import {setLang, setTheme} from './prefs.js';
+import {own, stuff} from './pages/mystuff.js';
 import {project} from './pages/project.js';
 
 const ROUTES = [
-    [/^\/$/, home], [/^\/explore$/, explore], [/^\/search$/, search], [/^\/history$/, past], [/^\/about$/, about], [/^\/check$/, check],
+    [/^\/$/, home], [/^\/explore$/, explore], [/^\/search$/, search], [/^\/history$/, past], [/^\/about$/, about], [/^\/check$/, check], [/^\/mystuff$/, stuff], [/^\/mystuff\/project$/, own],
     [/^\/projects\/(\d+)$/, project], [/^\/users\/([\w-]+)$/, user], [/^\/studios\/(\d+)$/, studio]
 ];
 const main = document.getElementById('main');
@@ -63,7 +64,7 @@ export const go = (href, {replace = false} = {}) => {
 };
 addEventListener('popstate', e => {
     // ページの中の移動 (#…) では作り直さない
-    if (!e.state?.key) { history.replaceState({key: now.key}, ''); return; }
+    if (!e.state?.key) { history.replaceState({key: now.key}, ''); if (now.page.hash) show({key: now.key}); return; }
     show({key: e.state.key, back: true});
 });
 document.addEventListener('click', e => {
@@ -79,7 +80,7 @@ nav.go = go;
 // --- 上の帯と下の帯 ---
 const finder = searchBox({class: 'search', hint: t('search')}), box = finder.querySelector('input');
 const me = h('div', {class: 'me'});
-const drawMe = u => me.replaceChildren(u ? h('details', {class: 'menu'}, h('summary', {class: 'ghost', 'aria-label': t('menu.of', {name: u.name})}, face(u, 24), h('span', null, u.name)), h('div', {class: 'menu-body'}, h('a', {class: 'ghost', href: `/users/${u.name}`}, t('profile')), h('button', {class: 'ghost', onclick: signOut}, t('logout')))) : h('button', {class: 'btn', onclick: () => openDialog()}, t('login')));
+const drawMe = u => me.replaceChildren(u ? h('details', {class: 'menu'}, h('summary', {class: 'ghost', 'aria-label': t('menu.of', {name: u.name})}, face(u, 24), h('span', null, u.name)), h('div', {class: 'menu-body'}, h('a', {class: 'ghost', href: `/users/${u.name}`}, t('profile')), h('a', {class: 'ghost', href: '/mystuff'}, t('mine')), h('button', {class: 'ghost', onclick: signOut}, t('logout')))) : h('button', {class: 'btn', onclick: () => openDialog()}, t('login')));
 account.onchange(drawMe); drawMe(null);
 document.addEventListener('click', e => { const m = me.querySelector('details[open]'); if (m && (!m.contains(e.target) || e.target.closest('.menu-body'))) m.open = false; });
 document.addEventListener('keydown', e => { const m = e.key === 'Escape' && me.querySelector('details[open]'); if (m) { m.open = false; m.firstChild.focus(); } });
@@ -97,7 +98,7 @@ document.getElementById('top').append(
     h('div', {class: 'tools'}, finder, h('a', {class: 'ghost to-search', href: '/search', 'aria-label': t('search')}, icon('search')), shade, tongue, me));
 const links = (title, list) => h('div', null, h('p', null, title), h('ul', null, list.map(([href, text]) => h('li', null, h('a', /^http/.test(href) ? {href, target: '_blank', rel: 'noopener'} : {href}, text)))));
 document.getElementById('foot').append(h('div', {class: 'foot'},
-    links(t('foot.projects'), [['/explore', t('mode.trending')], ['/explore?mode=popular', t('mode.popular')], ['/explore?mode=recent', t('mode.recent')], ['/history', t('history')]]),
+    links(t('foot.projects'), [['/explore', t('mode.trending')], ['/explore?mode=popular', t('mode.popular')], ['/explore?mode=recent', t('mode.recent')], ['/history', t('history')], ['/mystuff', t('mine')]]),
     links('tonewarp', [['/about', t('about')], ['/about#connect', t('foot.connect')], ['/check', t('check')], ['/privacy', t('privacy')], ['https://github.com/12zend/tonewarp', t('foot.source')]]),
     links('Scratch', [[config.scratch, 'Scratch'], [`${config.scratch}/community_guidelines`, t('foot.guidelines')]]),
     h('p', {class: 'legal'}, t('foot.legal'))));

@@ -13,9 +13,10 @@ const same = (a, b) => a?.toLowerCase() === b?.toLowerCase();
 /**
  * 1つの欄
  * @param {{id: number, author: {name: string} | null}} p
+ * @param {boolean} secret 共有していない作品。直した文を、このブラウザーに残さない
  * @param {'instructions' | 'description'} field Scratch での名前。description は「メモとクレジット」
  */
-const block = (p, field, title, first) => {
+const block = (p, field, title, first, secret) => {
     let text = first, form = null, busy = false;
     const words = h('p', {class: 'prose'}), edit = h('button', {class: 'link', type: 'button', hidden: true, 'aria-label': t('edit.of', {what: title}), onclick: () => open()}, t('edit'));
     const el = h('div', null, h('div', {class: 'notes-head'}, h('h2', {class: 'label'}, title), edit), words);
@@ -56,7 +57,7 @@ const block = (p, field, title, first) => {
             busy = true; check(); area.readOnly = true; error.textContent = ''; save.textContent = t('edit.saving');
             try {
                 const d = await scratch.describe(p.id, field, area.value, base);
-                text = d.text; drafts.drop(p.id, field); edits.saved(p.id, {[field === 'description' ? 'notes' : field]: d.text}, d.at);
+                text = d.text; drafts.drop(p.id, field); if (!secret) edits.saved(p.id, {[field === 'description' ? 'notes' : field]: d.text}, d.at);
                 close(); edit.focus(); toast(t('edit.saved'));
             } catch (x) {
                 error.textContent = x.message;
@@ -72,8 +73,8 @@ const block = (p, field, title, first) => {
 };
 
 /** @param {object} p shape.project の形 */
-export const describe = p => {
-    const all = [block(p, 'instructions', t('project.how'), p.instructions), block(p, 'description', t('project.notes'), p.notes)];
+export const describe = (p, {secret = false} = {}) => {
+    const all = [block(p, 'instructions', t('project.how'), p.instructions, secret), block(p, 'description', t('project.notes'), p.notes, secret)];
     const el = h('div', {class: 'notes'}, all.map(b => b.el));
     // ログアウトしたら閉じる。書きかけは残る
     const undo = account.onchange(u => { for (const b of all) if (u) b.draw(); else b.close(); });

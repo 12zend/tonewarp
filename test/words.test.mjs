@@ -43,7 +43,7 @@ const code = () => files('public/js/').filter(f => !f.includes('/text/'));
 test('言語: コードが使う鍵はすべてあり、使わない鍵は残っていない', async () => {
     const [ja] = await words(), all = new Set(code().flatMap(strings)), text = code().map(read).join('\n');
     // 後ろを組み立てる鍵。前の部分だけがコードに出てくる
-    const made = /^(genre|mode|kind|why|api|ext|no)\./;
+    const made = /^(genre|mode|kind|why|api|ext|no|shelf|sort)\./;
     for (const k of Object.keys(ja)) assert.ok(text.includes(`'${k}'`) || made.test(k), `使っていない鍵: ${k}`);
     // 点の入った、文の鍵の形をしたもの
     const first = new Set(Object.keys(ja).filter(k => k.includes('.')).map(k => k.split('.')[0]));
