@@ -1,0 +1,3 @@
+/* scratch-gui の色のうち、tonewarp に合わせるもの。使う所は src/lib/themes/accent/red.js */
+:root { --tone-ink: #1f1f1f; --tone-press: #000; --tone-mid: #8f8f8f; --tone-veil: rgb(0 0 0 / .6); --tone-ring: rgb(0 0 0 / .25); --tone-wash: rgb(0 0 0 / .08); --tone-bar: #1f1f1f; }
+:root[data-theme=dark] { --tone-ink: #8f8f8f; --tone-press: #a6a6a6; --tone-mid: #a6a6a6; --tone-veil: rgb(0 0 0 / .72); --tone-ring: rgb(255 255 255 / .3); --tone-wash: rgb(255 255 255 / .12); --tone-bar: #232323; background: #111; }
