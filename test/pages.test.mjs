@@ -218,6 +218,33 @@ test('利用者: フォロー / スタジオ / さがす', async () => {
     await b.until(() => b.$$('.card h3').length === 24);
     assert.equal(b.$('.tabs [aria-current]').textContent, '新しい');
 });
+test('利用者: フォロワーとフォロー中が見え、すべて見る、続き、人のページへ進める', async () => {
+    const parts = () => b.$$('.section').filter(x => x.querySelector('.people, .notice') && !x.querySelector('.pager')), names = () => b.$$('a.human span:last-child').map(x => x.textContent);
+    go('/users/yukidoke');
+    await b.until(() => parts().length === 2 && b.$$('.brief a.human').length === 16 && b.$('.person .meta a')?.textContent === 'フォロワー 1095');
+    assert.deepEqual(parts().map(x => [x.querySelector('h2').textContent, x.querySelector('.ghost').textContent, x.querySelector('.ghost').getAttribute('href')]), [['フォロワー 1095', 'すべて見る', '/users/yukidoke/followers'], ['フォロー中 4', 'すべて見る', '/users/yukidoke/following']]);
+    assert.deepEqual(b.$$('.person .meta a').map(a => a.getAttribute('href')), ['/users/yukidoke/followers', '/users/yukidoke/following']);
+    go('/users/yukidoke/followers');
+    await b.until(() => names().length === 40 && b.$('.tabs [aria-current]').textContent === 'フォロワー 1095');
+    assert.equal(document.title, 'yukidoke のフォロワー - tonewarp'); assert.equal(b.$('h1 a').getAttribute('href'), '/users/yukidoke');
+    b.button('もっと見る').click(); await b.until(() => names().length === 80); assert.equal(new Set(names()).size, 80);
+    assert.equal(b.$('a.human').getAttribute('href'), `/users/${names()[0]}`); assert.ok(b.$('a.human img').getAttribute('src').includes('/get_image/user/'));
+    // 続きが読めなくても、出ている人は残り、やり直せる
+    site.mock.state.fail.push({path: '/users/yukidoke/followers', status: 404, times: 1});
+    b.button('もっと見る').click(); (await b.until(() => b.button('読み込み直す'))).click(); await b.until(() => names().length === 120);
+    go('/users/yukidoke/following'); await b.until(() => names().length === 4 && !b.$('.more button'));
+});
+test('利用者: つながりが0人のとき、読めないとき、総数が取れないとき、いない人', async () => {
+    go('/users/nori-lab'); await b.until(() => b.text().includes('フォロワーはまだいません') && b.text().includes('フォロー中の人はいません'));
+    assert.ok(b.$$('.section-head .ghost').every(x => x.hidden));
+    go('/users/nori-lab/followers'); await b.until(() => b.text().includes('フォロワーはまだいません'));
+    site.mock.state.fail.push({path: '/users/rokuro3d/followers', status: 403, times: 2});
+    go('/users/rokuro3d'); const again = await b.until(() => b.button('読み込み直す')); assert.ok(b.$$('.brief a.human').length <= 4);
+    await b.until(() => b.$$('.person .meta a').length === 2); assert.equal(b.$('.person .meta a').textContent, 'フォロワー', '数の代わりに0とは出さない');
+    site.mock.state.fail.length = 0; again.click(); await b.until(() => b.$$('.brief a.human').length === 8);
+    go('/users/nobody-here/followers'); await b.until(() => b.text().includes('見つかりませんでした') && !b.$('.people'));
+    assert.equal(b.$$('.notice').length, 1);
+});
 test('プロフィールのコメント: 読む / 返信 / 続き / 送る / 返信する / 閉じているとき', async () => {
     go('/users/yukidoke');
     const all = () => b.$$('.comments > .pager > .thread > .comment'), one = await b.until(() => b.$('#comment-80001'));

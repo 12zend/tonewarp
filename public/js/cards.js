@@ -40,6 +40,10 @@ export const card = (c, {why, onhide, eager, when} = {}) => {
 };
 export const skeleton = n => Array.from({length: n}, () => h('div', {class: 'card is-loading', 'aria-hidden': 'true'}, h('div', {class: 'thumb'}), h('div', {class: 'card-body'}, h('i'), h('i'))));
 
+/** 人。押すとその人のページへ */
+export const person = u => h('a', {class: 'human', href: `/users/${u.name}`}, face(u, 44), h('span', null, u.name));
+export const crowd = n => Array.from({length: n}, () => h('div', {class: 'human is-loading', 'aria-hidden': 'true'}, h('span', {class: 'face', style: '--size:44px'}), h('i')));
+
 /** 最初の3つを大きく、残りを2列に */
 export const compose = els => [h('div', {class: 'lead'}, els.slice(0, 3)), els.length > 3 && h('div', {class: 'index'}, els.slice(3))].filter(Boolean);
 
@@ -49,22 +53,23 @@ export const index = (items, opt) => h('div', {class: 'index'}, items.map(c => c
 
 /**
  * 続きを読める並び。load(offset) → {items, next}
- * @param {{render?: (x: object) => Element, empty?: Element, kind?: string, auto?: boolean, lead?: boolean}} [opt]
+ * @param {{render?: (x: object) => Element, empty?: Element, kind?: string, auto?: boolean, lead?: boolean, ghosts?: () => Element[]}} [opt]
+ *   ghosts: 最初の1ページを待つ間に置くもの
  *   auto: 下まで来たら続きを勝手に読む。下に別のものがあるページでは、たどり着けなくなるので使わない / lead: 最初の3つを大きく見せる
  */
-export const pager = (load, {render = x => card(x, {when: true}), empty = notice(t('nothing')), kind = 'index', auto = false, lead = false} = {}) => {
+export const pager = (load, {render = x => card(x, {when: true}), empty = notice(t('nothing')), kind = 'index', auto = false, lead = false, ghosts = kind === 'index' ? () => skeleton(lead ? 7 : 6) : () => []} = {}) => {
     const top = lead && h('div', {class: 'lead'}), list = h('div', {class: kind}), foot = h('div', {class: 'more'}), el = h('div', {class: 'pager'}, top, list, foot), known = new Set();
     let next = 0, busy = false;
     const put = els => { const n = top ? Math.max(0, 3 - top.children.length) : 0; if (n) top.append(...els.slice(0, n)); list.append(...els.slice(n)); };
     const more = async () => {
         if (busy || next === null) return;
         busy = true; seen?.disconnect();
-        const first = next === 0 && !known.size, wait = first && kind === 'index' ? skeleton(lead ? 7 : 6) : [];
+        const first = next === 0 && !known.size, wait = first ? ghosts() : [];
         put(wait); foot.replaceChildren(...(first ? [] : [h('p', {class: 'fine', role: 'status'}, t('loading'))]));
         try {
             const d = await load(next);
             // ページの間に順番が変わると、同じものがもう一度来る
-            const fresh = d.items.filter(x => !known.has(x.id) && known.add(x.id));
+            const fresh = d.items.filter(x => !known.has(x.id ?? x.name) && known.add(x.id ?? x.name));
             for (const w of wait) w.remove();
             put(fresh.map(render));
             next = d.next;

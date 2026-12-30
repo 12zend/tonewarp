@@ -6,7 +6,7 @@ import {h, icon, notice} from './dom.js';
 import {lang, t} from './i18n.js';
 import {nav, searchBox} from './nav.js';
 import {home} from './pages/home.js';
-import {explore, search, studio, user} from './pages/lists.js';
+import {circle, explore, search, studio, user} from './pages/lists.js';
 import {about, history as past} from './pages/more.js';
 import {check} from './pages/check.js';
 import {setLang} from './prefs.js';
@@ -16,7 +16,7 @@ import {project} from './pages/project.js';
 
 const ROUTES = [
     [/^\/$/, home], [/^\/explore$/, explore], [/^\/search$/, search], [/^\/history$/, past], [/^\/about$/, about], [/^\/check$/, check], [/^\/mystuff$/, stuff], [/^\/mystuff\/project$/, own],
-    [/^\/projects\/(\d+)$/, project], [/^\/users\/([\w-]+)$/, user], [/^\/studios\/(\d+)$/, studio]
+    [/^\/projects\/(\d+)$/, project], [/^\/users\/([\w-]+)$/, user], [/^\/users\/([\w-]+)\/(followers|following)$/, circle], [/^\/studios\/(\d+)$/, studio]
 ];
 const main = document.getElementById('main');
 

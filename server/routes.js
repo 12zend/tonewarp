@@ -2,9 +2,11 @@
 // [パス, 処理, 設定]
 //   keep:  ブラウザーに覚えさせる秒数。0 は毎回確かめさせる。無ければ覚えさせない
 import {HttpError} from './errors.js';
-import {makeShapes} from '../public/js/shape.js';
+import {makeShapes, total} from '../public/js/shape.js';
 
 const PAGE = 24;
+/** 人の一覧は小さいので、1度に多めに。Scratch が1度に返すのは40人まで */
+const PEOPLE = 40;
 /** プロフィールのコメントは、ここまでしか返ってこない */
 const LAST_PAGE = 67;
 const MIN = 60e3, HOUR = 60 * MIN;
@@ -17,9 +19,9 @@ const MODES = ['trending', 'popular', 'recent'];
 export const routes = ({cache, up, config, now}) => {
     const shape = makeShapes(config);
 
-    const offset = q => {
+    const offset = (q, most = 9984) => {
         const n = Number(q.get('offset') || 0);
-        if (!Number.isInteger(n) || n < 0 || n > 9984) throw new HttpError(400, 'offset', 'ページの指定が正しくありません。');
+        if (!Number.isInteger(n) || n < 0 || n > most) throw new HttpError(400, 'offset', 'ページの指定が正しくありません。');
         return n;
     };
     const pick = (q, name, list) => (list.includes(q.get(name)) ? q.get(name) : list[0]);
@@ -27,9 +29,9 @@ export const routes = ({cache, up, config, now}) => {
     const enc = encodeURIComponent;
     /** 公開情報を、整えた後の JSON 文字列で覚える。share: Cloudflare の実行環境どうしで分け合う */
     const keep = (key, fresh, stale, path, make, share = true, since = 0) => cache.get(key, {fresh, stale}, async () => JSON.stringify(make(await up.get('api', path))), {share, since});
-    const page = (list, from) => ({items: list.items, next: list.raw >= PAGE ? from + PAGE : null});
+    const page = (list, from, size) => ({items: list.items, next: list.raw >= size ? from + size : null});
     /** 1ページ分。続きがあるかは、整える前の件数で決める */
-    const pageOf = (make, from) => raw => page({items: make(raw), raw: Array.isArray(raw) ? raw.length : 0}, from);
+    const pageOf = (make, from, size = PAGE) => raw => page({items: make(raw), raw: Array.isArray(raw) ? raw.length : 0}, from, size);
 
     /** since: 文を直した人が、直す前の覚え書きを見ないようにする */
     const projectOf = async (n, since) => JSON.parse(await keep(`p:${n}`, 2 * MIN, 6 * HOUR, `/projects/${n}`, shape.project, true, since));
@@ -69,6 +71,17 @@ export const routes = ({cache, up, config, now}) => {
             const from = offset(query);
             return keep(`u:${args.name.toLowerCase()}:${kind}:${from}`, 5 * MIN, 24 * HOUR, `/users/${args.name}/${kind}?limit=${PAGE}&offset=${from}`, pageOf(l => shape.cards(l, kind === 'projects' ? args.name : undefined), from));
         }, {keep: 180}]),
+        // 人の増え減りは作品より早いので、短めに覚える
+        ...['followers', 'following'].map(kind => [at(`/users/:name/${kind}`), ({args, query}) => {
+            const from = offset(query, 1e7);
+            return keep(`u:${args.name.toLowerCase()}:${kind}:${from}`, 2 * MIN, HOUR, `/users/${args.name}/${kind}?limit=${PEOPLE}&offset=${from}`, pageOf(shape.people, from, PEOPLE));
+        }, {keep: 60}]),
+        // 総数は API に無く、昔からのページの見出し「Followers (12)」にだけ出ている。読めなければ null
+        [at('/users/:name/circle'), ({args}) => cache.get(`u:${args.name.toLowerCase()}:circle`, {fresh: 10 * MIN, stale: 6 * HOUR}, async () => {
+            const read = async (kind, word) => { try { return total(await up.get('site', `/users/${args.name}/${kind}/`, {html: true}), word); } catch (e) { if (e instanceof HttpError) return null; throw e; } };
+            const [followers, following] = await Promise.all([read('followers', 'Followers'), read('following', 'Following')]);
+            return JSON.stringify({followers, following});
+        }, {share: true}), {keep: 300}],
         // プロフィールのコメントは、昔からの口が HTML で返す。中身の読み取りは画面側 (profile-comments.js) でする。返信も中に入っている
         [at('/users/:name/comments'), ({args, query}) => {
             const n = Number(query.get('page') || 1);

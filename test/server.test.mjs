@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {after, before, beforeEach, test} from 'node:test';
 import {Cache} from '../server/cache.js';
 import {Gate, Limiter} from '../server/limits.js';
-import {tagsOf} from '../public/js/shape.js';
+import {tagsOf, total} from '../public/js/shape.js';
 import {boot} from './helper.mjs';
 
 let t;
@@ -33,6 +33,17 @@ test('検索: 空なら聞かない / おかしなページ指定は断る', asy
     assert.deepEqual((await t.call('GET', '/search?q=%20')).data, {items: [], next: null});
     assert.equal((await t.call('GET', '/explore?offset=-1')).status, 400);
     assert.equal(t.mock.state.calls.length, 0);
+});
+test('人: フォロワーとフォロー中を40人ずつ返す。総数は、昔からのページから読めたときだけ', async () => {
+    const a = await t.call('GET', '/users/Yukidoke/followers'), [p] = a.data.items;
+    assert.deepEqual([a.data.items.length, a.data.next, Object.keys(p).sort()], [40, 40, ['avatar', 'id', 'name', 'team']]); assert.match(a.headers.get('cache-control'), /^public/);
+    const z = await t.call('GET', '/users/yukidoke/followers?offset=1080'); assert.deepEqual([z.data.items.length, z.data.next], [15, null]);
+    assert.deepEqual((await t.call('GET', '/users/nori-lab/following')).data, {items: [], next: null});
+    assert.equal((await t.call('GET', '/users/nobody-here/followers')).status, 404); assert.equal((await t.call('GET', '/users/yukidoke/followers?offset=-1')).status, 400);
+    assert.deepEqual((await t.call('GET', '/users/yukidoke/circle')).data, {followers: 1095, following: 4});
+    t.mock.state.fail.push({path: '/users/pixelmugi/followers/', status: 404, times: 1});
+    assert.deepEqual((await t.call('GET', '/users/pixelmugi/circle')).data, {followers: null, following: 4});
+    assert.deepEqual([total('<h2>x »\n Followers (1,234,567)</h2>', 'Followers'), total('Followers', 'Followers'), total('Unfollowers (3)', 'Followers'), total(null, 'Followers')], [1234567, null, null, null]);
 });
 test('ETag が同じなら中身を送らない', async () => {
     const a = await t.call('GET', '/projects/1002');

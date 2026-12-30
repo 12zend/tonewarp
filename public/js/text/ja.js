@@ -20,7 +20,7 @@ export default {
     'hide': '興味なし', 'hide.of': '{title} に興味なし', 'hide.done': '「{title}」はおすすめに出しません',
     'why.follow': 'フォロー中', 'why.remix': '遊んだ作品のリミックス', 'why.author': '{name} の作品をよく遊ぶため', 'why.tag': '#{name} をよく選ぶため',
 
-    'follow': 'フォロー', 'follow.on': 'フォロー中', 'follow.why': '{name} をフォローするにはログインが必要です。', 'user.joined': '{when}に登録', 'user.about': '私について', 'user.work': '取り組んでいること',
+    'follow': 'フォロー', 'follow.on': 'フォロー中', 'circle': 'つながり', 'followers': 'フォロワー', 'following': 'フォロー中', 'following.n': 'フォロー中 {n}', 'followers.none': 'フォロワーはまだいません', 'following.none': 'フォロー中の人はいません', 'followers.of': '{name} のフォロワー', 'following.of': '{name} がフォロー中の人', 'see.all': 'すべて見る', 'follow.why': '{name} をフォローするにはログインが必要です。', 'user.joined': '{when}に登録', 'user.about': '私について', 'user.work': '取り組んでいること',
     'mine': '私の作品', 'mine.shared': '共有中', 'mine.unshared': '非公開', 'mine.changed': '{when}に更新', 'mine.none': 'ここには何もありません', 'mine.login': 'ログインすると、自分の作品が出ます', 'mine.login.why': '自分の作品の一覧と、共有していない作品を見るのに使います。', 'mine.private': '共有していないので、あなただけが見られます。内容は Scratch からこのブラウザーに直接届き、tonewarp のサーバーは通りません。',
     'shelf.all': 'すべて', 'shelf.shared': '共有中', 'shelf.unshared': '非公開', 'shelf.studios': 'スタジオ', 'sort.recent': '更新順', 'sort.title': '題名', 'sort.views': '表示数', 'sort.loves': '好き',
     'sb3.save': 'sb3 を保存', 'sb3.busy': '集めています', 'sb3.done': 'sb3 ファイルを保存しました', 'sb3.lost': 'sb3 ファイルを保存しました。Scratch に残っていない素材 {n} 個は入っていません', 'sb3.old': 'Scratch 3 より前の形式なので、sb3 にできません', 'sb3.failed': '集められませんでした。時間をおいてもう一度お試しください',

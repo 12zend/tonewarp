@@ -15,7 +15,7 @@ const TYPES = {
 /** 画面側で場所を分ける URL。どれも index.html を返す (public/_routes.json の並びと合わせる。ただし mystuff は、埋め込みに出すものが無いので、そちらには書かない) */
 /** エディタのページ。editor.html を返す */
 export const EDITOR = /^\/projects\/(?:\d+\/)?editor\/?$/;
-const PAGES = /^\/(|explore|search|history|about|projects\/\d+|users\/[\w-]+|check|mystuff(?:\/project)?|studios\/\d+)\/?$/;
+const PAGES = /^\/(|explore|search|history|about|projects\/\d+|users\/[\w-]+(?:\/(?:followers|following))?|check|mystuff(?:\/project)?|studios\/\d+)\/?$/;
 
 /** 拡張子を書かずに開くファイル。Pages では、そのまま開ける */
 const INSIDE = {'/privacy': 'privacy.html', '/vendor/editor/': 'vendor/editor/index.html', '/vendor/editor/addons': 'vendor/editor/addons.html'};

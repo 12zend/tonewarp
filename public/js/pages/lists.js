@@ -1,7 +1,7 @@
 // さがす・検索・利用者・スタジオ
 import {account, scratch, withAccount} from '../account.js';
 import {get} from '../api.js';
-import {card, face, pager, section, thumb, titleOf} from '../cards.js';
+import {card, crowd, face, pager, person, section, thumb, titleOf} from '../cards.js';
 import {comments} from '../comments.js';
 import {ago, count, failed, h, notice, toast} from '../dom.js';
 import {t} from '../i18n.js';
@@ -37,9 +37,45 @@ export const search = ({query}) => {
     };
 };
 
+/** つながり。[種類, 名前, 数が分かったとき, いないとき, ページの題] */
+const CIRCLES = [['followers', 'followers', 'followers.n', 'followers.none', 'followers.of'], ['following', 'following', 'following.n', 'following.none', 'following.of']];
+/** 総数は取れたときだけ出す */
+const sizes = name => get(`/users/${name}/circle`).catch(() => ({}));
+const sized = ([kind, word, some], n) => (Number.isInteger(n[kind]) ? t(some, {n: count(n[kind])}) : t(word));
+const BRIEF = 12;
+
+/** 利用者のページに置く、最初の何人か */
+const glimpse = (name, c) => {
+    const [kind, word, , none] = c, body = h('div'), el = section(t(word), body, {more: [`/users/${name}/${kind}`, t('see.all')]}), all = el.querySelector('.ghost');
+    const load = async () => {
+        all.hidden = true;
+        body.replaceChildren(h('div', {class: 'people brief'}, crowd(BRIEF)));
+        try {
+            const {items} = await get(`/users/${name}/${kind}`, {offset: 0});
+            body.replaceChildren(items.length ? h('div', {class: 'people brief'}, items.slice(0, BRIEF).map(person)) : notice(t(none)));
+            all.hidden = !items.length;
+        } catch (e) { body.replaceChildren(failed(e, load)); }
+    };
+    load();
+    return {el, size: n => { el.querySelector('.label').textContent = sized(c, n); }};
+};
+
+/** フォロワーとフォロー中の一覧 */
+export const circle = ({params: [name, kind]}) => {
+    const c = CIRCLES.find(x => x[0] === kind), link = h('a', {class: 'plain', href: `/users/${name}`}, name), head = h('div', {class: 'person'}, face({name}, 44), h('h1', {class: 'display'}, link));
+    const nav = tabs(t('circle'), CIRCLES.map(x => [x[0], t(x[1])]), kind, k => `/users/${name}/${k}`), el = h('div', {class: 'page'});
+    el.append(h('header', {class: 'opening'}, head, nav), pager(offset => get(`/users/${name}/${kind}`, {offset}), {kind: 'people', render: person, auto: true, ghosts: () => crowd(24), empty: notice(t(c[3]))}).el);
+    let gone = false;
+    get(`/users/${name}`).then(u => { if (gone) return; head.firstChild.replaceWith(face(u, 44)); link.textContent = u.name; }, e => { if (!gone && e.status === 404) el.replaceChildren(failed(e)); });
+    sizes(name).then(n => { if (!gone) CIRCLES.forEach((x, i) => { nav.children[i].textContent = sized(x, n); }); });
+    return {title: t(c[4], {name}), name: 'circle', el, dispose: () => { gone = true; }};
+};
+
 export const user = ({params: [name]}) => {
     const head = h('header', {class: 'opening'}, h('h1', {class: 'display'}, name)), follow = h('button', {class: 'btn', hidden: true}), talk = h('div', {class: 'slot narrow'});
+    const near = CIRCLES.map(x => glimpse(name, x)), links = CIRCLES.map(x => h('a', {href: `/users/${name}/${x[0]}`}, t(x[1])));
     let on = false, gone = false, c = null;
+    sizes(name).then(n => { if (!gone) CIRCLES.forEach((x, i) => { near[i].size(n); links[i].textContent = sized(x, n); }); });
     const draw = () => { follow.textContent = t(on ? 'follow.on' : 'follow'); follow.setAttribute('aria-pressed', String(on)); };
     const state = async u => {
         follow.hidden = u?.name.toLowerCase() === name.toLowerCase(); on = false; draw();
@@ -53,7 +89,7 @@ export const user = ({params: [name]}) => {
     }));
     get(`/users/${name}`).then(u => {
         if (gone) return;
-        head.replaceChildren(h('div', {class: 'person'}, face(u, 64), h('div', null, h('h1', {class: 'display'}, u.name), h('p', {class: 'meta'}, u.team && h('span', null, t('team')), u.country && h('span', null, u.country), u.joined && h('span', null, t('user.joined', {when: ago(u.joined)})))), follow));
+        head.replaceChildren(h('div', {class: 'person'}, face(u, 64), h('div', null, h('h1', {class: 'display'}, u.name), h('p', {class: 'meta'}, u.team && h('span', null, t('team')), u.country && h('span', null, u.country), u.joined && h('span', null, t('user.joined', {when: ago(u.joined)})), links)), follow));
         const about = [[t('user.about'), u.bio], [t('user.work'), u.status]].filter(([, s]) => s.trim());
         if (about.length) head.append(h('div', {class: 'about'}, about.map(([title, s]) => h('div', null, h('h2', {class: 'label'}, title), h('p', {class: 'prose'}, plain(s, {tags: false}))))));
         c = comments('users', u.name); talk.append(c.el);
@@ -62,7 +98,7 @@ export const user = ({params: [name]}) => {
     const undo = account.onchange(state);
     return {
         title: name, name: 'user', dispose: () => { gone = true; undo(); c?.dispose(); },
-        el: h('div', {class: 'page'}, head, section(t('user.projects'), pager(offset => get(`/users/${name}/projects`, {offset}), {empty: notice(t('user.projects.none'))}).el), section(t('user.favorites'), pager(offset => get(`/users/${name}/favorites`, {offset}), {empty: notice(t('user.favorites.none'))}).el), talk)
+        el: h('div', {class: 'page'}, head, section(t('user.projects'), pager(offset => get(`/users/${name}/projects`, {offset}), {empty: notice(t('user.projects.none'))}).el), section(t('user.favorites'), pager(offset => get(`/users/${name}/favorites`, {offset}), {empty: notice(t('user.favorites.none'))}).el), near.map(x => x.el), talk)
     };
 };
 

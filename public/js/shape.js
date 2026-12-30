@@ -15,12 +15,17 @@ export const tagsOf = (...texts) => {
     return [...out];
 };
 
+/** 昔からのページの見出し「Followers (1,234)」から数を読む。形が違えば null */
+export const total = (html, word) => { const m = new RegExp(`\\b${word}\\s*\\(\\s*(\\d[\\d,]{0,14})\\s*\\)`).exec(str(html, 1e6)); return m ? Number(m[1].replace(/,/g, '')) : null; };
+
 export const makeShapes = ({hosts}) => {
     const thumb = n => `${hosts.images}/get_image/project/${n}_480x360.png`;
     const face = (n, size = 90) => (n ? `${hosts.images}/get_image/user/${n}_${size}x${size}.png` : null);
     const studioThumb = (n, big) => `${hosts.images}/get_image/gallery/${n}_${big ? '510x300' : '170x100'}.png`;
 
     const user = (u, name) => (u && (u.username || name) ? {id: id(u.id), name: str(u.username || name, 40), avatar: face(id(u.id)), team: !!u.scratchteam} : name ? {id: null, name, avatar: null, team: false} : null);
+
+    const people = list => (Array.isArray(list) ? list.map(u => user(u)).filter(Boolean) : []);
 
     /** 一覧に出す分だけ。author: 応答に作者名が無いとき (利用者の作品一覧など) の名前 */
     const card = (p, author) => {
@@ -78,5 +83,5 @@ export const makeShapes = ({hosts}) => {
     };
     const profile = u => ({...user(u), photo: face(id(u.id), 500), bio: str(u.profile?.bio), status: str(u.profile?.status), country: str(u.profile?.country, 80), joined: str(u.history?.joined, 40) || null});
 
-    return {card, cards, project, mine, mineStudio, studio, studios, studioCards, comment, comments, featured, profile, user, face};
+    return {card, cards, project, mine, mineStudio, studio, studios, studioCards, comment, comments, featured, profile, user, people, face};
 };

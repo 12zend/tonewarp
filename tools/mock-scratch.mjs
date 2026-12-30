@@ -19,6 +19,8 @@ const day = n => new Date(Date.UTC(2026, 11, 28) - n * 864e5).toISOString();
 const rnd = (n, k) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b + k * 2); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return ((x ^ x >>> 16) >>> 0) / 2 ** 32; };
 
 const user = i => ({id: 9000 + i, username: PEOPLE[i], scratchteam: false, history: {joined: day(900 + i * 40)}, profile: {id: 9000 + i, status: '新しい作品を準備中です。', bio: '休みの日に小さなゲームを作っています。', country: 'Japan', images: {}}});
+/** 人数の多い人のフォロワー */
+const crowd = Array.from({length: 1095}, (_, i) => (i < PEOPLE.length ? user(i) : {...user(i % PEOPLE.length), id: 9500 + i, username: `${PEOPLE[i % PEOPLE.length]}_${i}`}));
 export const projects = Array.from({length: 144}, (_, i) => {
     const w = i % WORLDS.length, [tag, names] = WORLDS[w], k = Math.floor(i / WORLDS.length), views = Math.floor(10 ** (1.5 + rnd(i, 1) * 4)), rate = 0.02 + rnd(i, 2) * 0.22;
     return {
@@ -203,7 +205,14 @@ export const createMock = () => {
         if (p === '/studios/501') return send(200, studio);
         if (p === '/studios/501/projects') return send(200, cut(projects.slice(60, 84).map(x => ({id: x.id, title: x.title, image: '', creator_id: x.author.id, username: x.author.username, avatar: {}, actor_id: 1}))));
         if ((m = /^\/users\/([\w-]+)\/following\/users\/projects$/.exec(p))) return token ? send(200, cut(sorted(projects.filter(x => state.follows.has(x.author.username)), 'recent'))) : send(403, {});
-        if ((m = /^\/users\/([\w-]+)\/following$/.exec(p))) return send(200, cut([...state.follows].map(n => user(PEOPLE.indexOf(n)))));
+        // 人の一覧と、総数の出る昔からのページ (最後が / )。yukidoke だけ人数が多く、nori-lab にはだれもいない
+        if ((m = /^\/users\/([\w-]+)\/(followers|following)(\/?)$/.exec(p))) {
+            const who = m[1].toLowerCase(), i = PEOPLE.findIndex(n => n.toLowerCase() === who);
+            if (i < 0 && who !== ACCOUNT.username) return send(404, {code: 'NotFound'});
+            const list = who === ACCOUNT.username ? (m[2] === 'following' ? [...state.follows].map(n => user(PEOPLE.indexOf(n))) : []) : who === 'nori-lab' ? [] : who === 'yukidoke' && m[2] === 'followers' ? crowd : PEOPLE.map((_, k) => user(k)).filter((_, k) => k !== i && (k + i) % 2);
+            if (!m[3]) return send(200, cut(list));
+            return send(200, `<html><body><div class="box-head"><h2><a href="/users/${m[1]}/">${m[1]}</a> &raquo;\n  ${m[2] === 'followers' ? 'Followers' : 'Following'} (${list.length})\n</h2></div></body></html>`, 'text/html');
+        }
         if ((m = /^\/users\/([\w-]+)(?:\/(projects|favorites))?$/.exec(p))) {
             const i = PEOPLE.findIndex(n => n.toLowerCase() === m[1].toLowerCase()), me = m[1] === ACCOUNT.username;
             if (i < 0 && !me) return send(404, {code: 'NotFound'});

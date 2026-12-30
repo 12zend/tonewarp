@@ -97,6 +97,7 @@ Node のサーバーと比べて弱くなること:
 | `public/js/text/` | 画面の文。日本語と英語。足りない鍵があるとテストが落ちる |
 | `public/js/boot.js` | 描く前に、配色と言語を決める |
 | `public/_headers` | Pages が画面のファイルに付けるヘッダー。`npm run headers` で作り直す |
+| `public/js/pages/lists.js` | さがす、検索、利用者、フォロワーとフォロー中、スタジオ |
 | `public/js/hold.js` | 一時停止と全体の音量。同梱した ttw は変えずに、外から時計と音の出口を扱う |
 | `public/js/recommend.js` | おすすめの計算 (通信も画面も触らない) |
 | `public/sw.js` | 公開の API と作品の素材を覚える Service Worker |

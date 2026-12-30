@@ -39,6 +39,7 @@ test('英語: すべてのページ', async () => {
     assert.match(b.$('.headline .meta').textContent, /Shared .*views/); assert.ok(b.button('Show 1 reply')); assert.equal(b.$('.notes h2').textContent, 'Instructions');
     await page(`/projects/${OLD}`, () => b.button('Open in the official player'));
     b.button('Open in the official player').click(); assert.deepEqual(left(), []);
+    await page('/users/yukidoke/followers', () => b.$$('a.human').length === 40 && b.$('.tabs')?.textContent.includes('followers')); await page('/users/nori-lab', () => b.$('#main').textContent.includes('Not following anyone'));
     await page(`/projects/${MUSIC}`, () => b.$('.stage-extra')?.textContent.includes('Some blocks'));
     b.gpu.on = false; await page('/projects/1010', () => b.$('.stage-note')?.textContent.includes('WebGL2')); b.gpu.on = true;
     await page('/projects/999999', () => b.text().includes('It may be unshared or deleted'));
