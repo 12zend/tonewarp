@@ -44,5 +44,5 @@ export const makeCard = (origin, path, data) => {
         return tags({...base, title, heading: data.author ? `${line(title, 80)} by ${data.author.name}` : title, text: data.instructions || data.notes, image: data.thumb, size: [480, 360]});
     }
     if (kind === 'users') return tags({...base, title: data.name, heading: data.name, text: data.bio || data.status, type: 'profile', ...(data.photo ? {image: data.photo, size: null, wide: false} : {})});
-    return tags({...base, title: data.title || 'Untitled', heading: data.title || 'Untitled', text: data.about, ...(data.cover ? {image: data.cover, size: null, wide: false} : {})});
+    return tags({...base, title: data.title || 'Untitled', heading: data.title || 'Untitled', text: data.about, ...(data.cover ? {image: data.cover, size: null} : {})});
 };

@@ -44,7 +44,7 @@ test('埋め込み: 作品の題名、作者、説明、サムネイルが HTML 
 test('埋め込み: 人とスタジオは自分の絵。ほかのページは tonewarp の絵で、場所は届いた URL から', async () => {
     const u = metas(await (await pages('/users/yukidoke')).text()), s = metas(await (await pages('/studios/501')).text());
     assert.match(u['og:image'], /\/get_image\/user\/\d+_500x500\.png$/); assert.deepEqual([u['og:title'], u['twitter:card'], u['og:image:width']], ['yukidoke', 'summary', undefined]);
-    assert.match(s['og:image'], /\/get_image\/gallery\/501_510x300\.png$/); assert.equal(s['og:title'], '週末ゲームジャム');
+    assert.match(s['og:image'], /\/get_image\/gallery\/501_510x300\.png$/); assert.deepEqual([s['og:title'], s['twitter:card']], ['週末ゲームジャム', 'summary_large_image']);
     for (const path of ['/', '/explore', '/search?q=x', '/about']) {
         const m = metas(await (await pages(path, {site: 'https://other.example'})).text());
         assert.deepEqual([m['og:title'], m['og:image'], m['og:image:width'], m['og:image:height']], ['tonewarp', 'https://other.example/card.png', '1200', '630'], path);
