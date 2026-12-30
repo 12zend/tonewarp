@@ -75,6 +75,14 @@ test('前の版が残したログインの Cookie は、使わずに消す', asy
     assert.deepEqual(r.set.map(c => c.split(';')[0]), ['tonewarp=', '__Host-tonewarp=']); assert.ok(r.set.every(c => /Max-Age=0/.test(c)) && /; Secure$/.test(r.set[1]));
     assert.equal((await t.call('GET', '/projects/1001', undefined, {cookie: 'nottonewarp=1'})).set.length, 0);
 });
+test('プロフィールのコメント: HTML のまま渡し、続きのページが分かる。終わりを過ぎても失敗にしない', async () => {
+    const a = await t.call('GET', '/users/yukidoke/comments'); assert.equal(a.data.next, 2); assert.ok(a.data.html.includes('data-comment-id="80001"'));
+    const c = calls('GET', '/site-api/comments/user/')[0]; assert.deepEqual([c.path, c.query.page, c.headers.cookie], ['/site-api/comments/user/yukidoke/', '1', undefined]);
+    assert.equal((await t.call('GET', '/users/yukidoke/comments?page=2')).data.next, null);
+    assert.deepEqual((await t.call('GET', '/users/yukidoke/comments?page=9')).data, {html: '', next: null});
+    for (const p of ['0', '68', '1.5', 'x']) assert.equal((await t.call('GET', `/users/yukidoke/comments?page=${p}`)).status, 400, p);
+    assert.equal(calls('GET', '/site-api/').length, 3);
+});
 test('中継できるのは決めた口だけ', async () => {
     for (const p of ['/users/a%2Fb', '/users/..', '/projects/1e3', '/projects/1/../../x', '/proxy/anything', '/users/x/messages']) assert.ok([404, 405].includes((await t.call('GET', p)).status), p);
     assert.equal(t.mock.state.calls.length, 0);

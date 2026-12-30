@@ -31,13 +31,13 @@ const csrf = async () => {
     if (!made) throw new Refused('denied');
     return made;
 };
-const request = async (url, {method = 'GET', token, json} = {}) => {
-    const write = method !== 'GET', headers = {accept: 'application/json', 'x-requested-with': 'XMLHttpRequest', ...(token ? {'x-token': token} : {}), ...(json ? {'content-type': 'application/json'} : {})};
+const request = async (url, {method = 'GET', token, json, html = false} = {}) => {
+    const write = method !== 'GET', headers = {accept: html ? 'text/html' : 'application/json', 'x-requested-with': 'XMLHttpRequest', ...(token ? {'x-token': token} : {}), ...(json ? {'content-type': 'application/json'} : {})};
     if (write) { await setReferer(); headers['x-csrftoken'] = await csrf(); }
     let res, body = null;
     try {
         res = await fetch(url, {method, headers, credentials: 'include', cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(15000), ...(json ? {body: JSON.stringify(json)} : {})});
-        body = await res.json().catch(() => null);
+        body = html ? await res.text() : await res.json().catch(() => null);
     } catch { throw new Refused(write ? 'unsure' : 'offline'); }
     if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) throw new Refused('denied');
     if (res.status === 429) throw new Refused('busy');
@@ -91,6 +91,14 @@ const mark = (kind, key) => ({project, on}) => {
         return {on: body[key]};
     };
 };
+/** コメントの本文と返信先 */
+const words = ({content, parent, to}) => {
+    const ref = x => (x === null || x === undefined ? '' : idOf(x)), json = {content: typeof content === 'string' ? content.trim() : bad(), parent_id: ref(parent), commentee_id: ref(to)};
+    if (!json.content) throw new Refused('rejected', {reason: 'isEmpty'});
+    if ([...json.content].length > 500) throw new Refused('rejected', {reason: 'isTooLong'});
+    return json;
+};
+const why = x => (typeof x === 'string' && /^\w{1,40}$/.test(x) ? x : 'error');
 /** 値を検査してから、送る関数を返す */
 const WRITES = {
     love: mark('loves', 'userLove'),
@@ -103,21 +111,37 @@ const WRITES = {
             return {on};
         };
     },
-    comment: ({kind, id, content, parent, to}) => {
-        const n = idOf(id), ref = x => (x === null || x === undefined ? '' : idOf(x)), json = {content: typeof content === 'string' ? content.trim() : bad(), parent_id: ref(parent), commentee_id: ref(to)};
+    comment: ({kind, id, ...rest}) => {
+        const n = idOf(id);
         if (kind !== 'project' && kind !== 'studio') bad();
-        if (!json.content) throw new Refused('rejected', {reason: 'isEmpty'});
-        if ([...json.content].length > 500) throw new Refused('rejected', {reason: 'isTooLong'});
+        const json = words(rest);
         return async s => {
             const {status, body} = await request(`${API}/proxy/comments/${kind}/${n}`, {method: 'POST', token: s.token, json});
-            if (!body?.id) throw new Refused('rejected', {reason: typeof body?.rejected === 'string' ? body.rejected : status === 404 ? 'isDisallowed' : 'error'});
+            if (!body?.id) throw new Refused('rejected', {reason: body?.rejected ? why(body.rejected) : status === 404 ? 'isDisallowed' : 'error'});
             return {id: body.id, content: body.content, parent_id: body.parent_id, datetime_created: body.datetime_created, reply_count: 0, author: body.author?.username ? body.author : {id: s.id, username: s.name}};
+        };
+    },
+    /** プロフィールへのコメント。昔からの口で、送れたかどうかも HTML で返ってくる */
+    profileComment: ({name, ...rest}) => {
+        const who = nameOf(name), json = words(rest);
+        return async s => {
+            const {status, body} = await request(`${SITE}/site-api/comments/user/${who}/add/`, {method: 'POST', json, html: true});
+            const id = /\bdata-comment-id="(\d{1,15})"/.exec(body)?.[1], content = /<div class="content">([^]*?)<\/div>/.exec(body)?.[1];
+            if (status < 400 && id && content !== undefined) return {id: Number(id), content, parent_id: json.parent_id || null, datetime_created: new Date().toISOString(), reply_count: 0, author: {id: s.id, username: s.name}};
+            let no = null;
+            try { no = JSON.parse(/<script id="error-data"[^>]*>([^]*?)<\/script>/.exec(body)?.[1] ?? body); } catch { /* 理由が書いていない */ }
+            if (no?.error) throw new Refused('rejected', {reason: why(no.error)});
+            if ((no?.status?.mute_status || no?.mute_status)?.muteExpiresAt) throw new Refused('rejected', {reason: 'isMuted'});
+            if (status >= 400) throw new Refused('rejected', {reason: status === 404 ? 'isDisallowed' : 'error'});
+            // 受け取られたのに返事が読めない。もう一度送ると、2つになるかもしれない
+            throw new Refused('unsure');
         };
     }
 };
 
 /** 送りすぎの歯止め。ページに不具合があっても、1分に20回、コメントは10分に20回まで */
-const count = async action => {
+const count = async name => {
+    const action = name === 'profileComment' ? 'comment' : name;
     const t = Date.now(), {sent = []} = await chrome.storage.session.get('sent'), recent = sent.filter(x => t - x.at < 6e5);
     if (recent.filter(x => t - x.at < 6e4).length >= 20 || (action === 'comment' && recent.filter(x => x.action === action).length >= 20)) throw new Refused('limit');
     await chrome.storage.session.set({sent: [...recent, {action, at: t}]});

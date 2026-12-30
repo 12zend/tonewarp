@@ -22,7 +22,7 @@ const code = async p => (await p).error?.code;
 
 test('ログイン: 名前と番号だけがページに返り、ログイン情報は拡張機能の外に出ない', async () => {
     const x = load();
-    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '2');
+    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '3');
     assert.deepEqual((await x.call('me')).data, {id: ACCOUNT.id, name: as});
     await x.call('comment', {as, kind: 'project', id: 1001, content: 'こんにちは'});
     await x.call('feed'); await x.call('mine', {project: 1001});
@@ -48,6 +48,31 @@ test('コメント: 断られた理由 / 空 / 長すぎ', async () => {
     const n = writes().length;
     assert.equal((await say('  ')).error.reason, 'isEmpty'); assert.equal((await say('あ'.repeat(501))).error.reason, 'isTooLong');
     assert.equal(writes().length, n);
+});
+test('プロフィールのコメント: 昔からの口に、同じ印を付けて送る。返事の HTML から番号と本文だけを返す', async () => {
+    const x = load(), say = (content, more = {}) => x.call('profileComment', {as, name: 'yukidoke', content, ...more});
+    const {data} = await say(' はじめまして <b>です</b> ');
+    assert.deepEqual([data.author, data.content.trim(), data.parent_id], [{id: ACCOUNT.id, username: as}, 'はじめまして &lt;b&gt;です&lt;/b&gt;', null]);
+    const [c] = writes();
+    assert.deepEqual([c.method, c.path, JSON.parse(c.body)], ['POST', '/site-api/comments/user/yukidoke/add/', {content: 'はじめまして <b>です</b>', parent_id: '', commentee_id: ''}]);
+    assert.deepEqual([c.headers['x-csrftoken'], c.headers.referer, c.headers['x-requested-with'], c.headers['x-token']], ['csrfValue1', 'https://scratch.mit.edu/', 'XMLHttpRequest', undefined]);
+    await say('返信です', {parent: 80001, to: 9001}); assert.deepEqual(JSON.parse(writes()[1].body), {content: '返信です', parent_id: 80001, commentee_id: 9001});
+    assert.deepEqual((await say('だめな言葉')).error, {code: 'rejected', reason: 'isBad'});
+    assert.deepEqual((await say('x', {name: 'rokuro3d'})).error, {code: 'rejected', reason: 'isDisallowed'});
+    const n = writes().length;
+    assert.equal((await say(' ')).error.reason, 'isEmpty'); assert.equal((await say('あ'.repeat(501))).error.reason, 'isTooLong');
+    for (const name of ['a/b', '../x', '', 5, 'x'.repeat(31)]) assert.equal(await code(say('x', {name})), 'input');
+    assert.equal(await code(say('x', {as: 'someone_else'})), 'changed'); x.active = false; assert.equal(await code(say('x')), 'gesture');
+    assert.equal(writes().length, n);
+});
+test('プロフィールのコメント: 断り方がいろいろでも読み取り、読めない返事なら、届いたか分からないと伝える', async () => {
+    const x = load(), say = async () => (await x.call('profileComment', {as, name: 'yukidoke', content: 'x'})).error;
+    for (const [status, body, want] of [[200, {error: 'isFlood'}, {code: 'rejected', reason: 'isFlood'}], [200, {status: {mute_status: {muteExpiresAt: 1}}}, {code: 'rejected', reason: 'isMuted'}], [200, {error: '<img>'}, {code: 'rejected', reason: 'error'}], [404, {}, {code: 'rejected', reason: 'isDisallowed'}], [200, {ok: 1}, {code: 'unsure'}], [403, {}, {code: 'denied'}], [500, {}, {code: 'upstream'}]]) {
+        site.mock.state.fail.push({path: '/site-api/comments/user/yukidoke/add/', status, body, times: 1}); assert.deepEqual(await say(), want);
+    }
+    // 作品へのコメントと合わせて数える
+    x.short.sent = [...Array.from({length: 10}, () => ({action: 'comment', at: Date.now() - 12e4})), ...Array.from({length: 10}, () => ({action: 'comment', at: Date.now() - 13e4}))];
+    assert.equal((await say()).code, 'limit');
 });
 test('好き・お気に入り・フォロー・フォロー中の新作', async () => {
     const x = load();

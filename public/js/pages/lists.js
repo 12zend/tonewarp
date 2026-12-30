@@ -38,8 +38,8 @@ export const search = ({query}) => {
 };
 
 export const user = ({params: [name]}) => {
-    const head = h('header', {class: 'opening'}, h('h1', {class: 'display'}, name)), follow = h('button', {class: 'btn', hidden: true});
-    let on = false, gone = false;
+    const head = h('header', {class: 'opening'}, h('h1', {class: 'display'}, name)), follow = h('button', {class: 'btn', hidden: true}), talk = h('div', {class: 'slot narrow'});
+    let on = false, gone = false, c = null;
     const draw = () => { follow.textContent = t(on ? 'follow.on' : 'follow'); follow.setAttribute('aria-pressed', String(on)); };
     const state = async u => {
         follow.hidden = u?.name.toLowerCase() === name.toLowerCase(); on = false; draw();
@@ -56,12 +56,13 @@ export const user = ({params: [name]}) => {
         head.replaceChildren(h('div', {class: 'person'}, face(u, 64), h('div', null, h('h1', {class: 'display'}, u.name), h('p', {class: 'meta'}, u.team && h('span', null, t('team')), u.country && h('span', null, u.country), u.joined && h('span', null, t('user.joined', {when: ago(u.joined)})))), follow));
         const about = [[t('user.about'), u.bio], [t('user.work'), u.status]].filter(([, s]) => s.trim());
         if (about.length) head.append(h('div', {class: 'about'}, about.map(([title, s]) => h('div', null, h('h2', {class: 'label'}, title), h('p', {class: 'prose'}, plain(s, {tags: false}))))));
+        c = comments('users', u.name); talk.append(c.el);
     }, e => { if (!gone) head.replaceChildren(failed(e)); });
     state(account.user);
     const undo = account.onchange(state);
     return {
-        title: name, name: 'user', dispose: () => { gone = true; undo(); },
-        el: h('div', {class: 'page'}, head, section(t('user.projects'), pager(offset => get(`/users/${name}/projects`, {offset}), {empty: notice(t('user.projects.none'))}).el), section(t('user.favorites'), pager(offset => get(`/users/${name}/favorites`, {offset}), {empty: notice(t('user.favorites.none'))}).el))
+        title: name, name: 'user', dispose: () => { gone = true; undo(); c?.dispose(); },
+        el: h('div', {class: 'page'}, head, section(t('user.projects'), pager(offset => get(`/users/${name}/projects`, {offset}), {empty: notice(t('user.projects.none'))}).el), section(t('user.favorites'), pager(offset => get(`/users/${name}/favorites`, {offset}), {empty: notice(t('user.favorites.none'))}).el), talk)
     };
 };
 

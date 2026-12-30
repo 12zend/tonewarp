@@ -28,7 +28,8 @@ export const plain = (text, {tags = true} = {}) => {
     return out.filter(x => x !== '');
 };
 
-const EMOJI = /^\/images\/emoji\/[\w-]+\.(png|gif|svg)$/;
+/** 絵文字の置き場所。古い口の HTML では、前に別の道が付くことがある */
+const EMOJI = /\/images\/emoji\/[\w-]+\.(png|gif|svg)$/;
 /** コメントの本文。Scratch が返す HTML から、文字・リンク・絵文字だけを拾う */
 export const comment = html => {
     const doc = new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html'), out = [];
@@ -41,9 +42,9 @@ export const comment = html => {
             else if (tag === 'a') { const href = inside(n.getAttribute('href') || ''); out.push(href ? h('a', {href}, n.textContent) : n.textContent); }
             else if (tag === 'img') {
                 let path = '';
-                try { const u = new URL(n.getAttribute('src') || '', 'https://scratch.mit.edu'); if (/(^|\.)scratch\.mit\.edu$/.test(u.hostname)) path = u.pathname; } catch { /* 絵文字ではない */ }
+                try { const u = new URL(n.getAttribute('src') || '', 'https://scratch.mit.edu'); if (/(^|\.)scratch\.mit\.edu$/.test(u.hostname)) path = EMOJI.exec(u.pathname)?.[0] || ''; } catch { /* 絵文字ではない */ }
                 const alt = n.getAttribute('alt') || '';
-                out.push(EMOJI.test(path) ? h('img', {class: 'emoji', src: config.scratch + path, alt, width: 22, height: 22, loading: 'lazy'}) : alt);
+                out.push(path ? h('img', {class: 'emoji', src: config.scratch + path, alt, width: 22, height: 22, loading: 'lazy'}) : alt);
             } else if (!['script', 'style', 'iframe', 'object', 'template'].includes(tag)) walk(n);
         }
     };

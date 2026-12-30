@@ -5,6 +5,8 @@ import {HttpError} from './errors.js';
 import {makeShapes} from '../public/js/shape.js';
 
 const PAGE = 24;
+/** プロフィールのコメントは、ここまでしか返ってこない */
+const LAST_PAGE = 67;
 const MIN = 60e3, HOUR = 60 * MIN;
 const ID = '(?<id>[1-9]\\d{0,14})', NAME = '(?<name>[\\w-]{1,30})';
 const at = path => new RegExp(`^/api${path.replace(':id', ID).replace(':name', NAME).replace(':cid', '(?<cid>[1-9]\\d{0,14})')}$`);
@@ -66,6 +68,16 @@ export const routes = ({cache, up, config, now}) => {
             const from = offset(query);
             return keep(`u:${args.name.toLowerCase()}:${kind}:${from}`, 5 * MIN, 24 * HOUR, `/users/${args.name}/${kind}?limit=${PAGE}&offset=${from}`, pageOf(l => shape.cards(l, kind === 'projects' ? args.name : undefined), from));
         }, {keep: 180}]),
+        // プロフィールのコメントは、昔からの口が HTML で返す。中身の読み取りは画面側 (profile-comments.js) でする。返信も中に入っている
+        [at('/users/:name/comments'), ({args, query}) => {
+            const n = Number(query.get('page') || 1);
+            if (!Number.isInteger(n) || n < 1 || n > LAST_PAGE) throw new HttpError(400, 'offset', 'ページの指定が正しくありません。');
+            return cache.get(`c:user:${args.name.toLowerCase()}:${n}`, {fresh: 15e3, stale: 0}, async () => {
+                // 終わりを過ぎたページは 404 になる
+                const html = await up.get('site', `/site-api/comments/user/${args.name}/?page=${n}`, {html: true}).catch(e => { if (e.status === 404) return ''; throw e; });
+                return JSON.stringify({html, next: html.includes('data-control="load-more"') && n < LAST_PAGE ? n + 1 : null});
+            });
+        }, {keep: 0}],
         [at('/studios/:id'), ({args}) => keep(`g:${args.id}`, 10 * MIN, 24 * HOUR, `/studios/${args.id}`, shape.studio), {keep: 300}],
         [at('/studios/:id/projects'), ({args, query}) => { const from = offset(query); return keep(`g:${args.id}:p:${from}`, 5 * MIN, 24 * HOUR, `/studios/${args.id}/projects?limit=${PAGE}&offset=${from}`, pageOf(shape.studioCards, from)); }, {keep: 180}],
         [at('/studios/:id/comments'), comments('studio', async id => `/studios/${id}`), {keep: 0}],

@@ -4,13 +4,14 @@ import {get} from './api.js';
 import {face, pager} from './cards.js';
 import {ago, h, notice, toast} from './dom.js';
 import {t} from './i18n.js';
+import {profileComments} from './profile-comments.js';
 import {comment as rich} from './richtext.js';
 
 const MAX = 500;
 
 /**
  * 送る欄。送れなかったときは、書いた文を残す
- * @param {{kind: 'project' | 'studio', id: number, parent?: number, to?: number | null, label: string, onsent: (c: object) => void, focus?: boolean}} opt
+ * @param {{kind: 'project' | 'studio' | 'user', id: number | string, parent?: number, to?: number | null, label: string, onsent: (c: object) => void, focus?: boolean}} opt
  */
 export const composer = ({kind, id, parent, to, label, onsent, focus}) => {
     const text = h('textarea', {rows: 2, placeholder: label, 'aria-label': label}), left = h('span', {class: 'left'}, String(MAX)), send = h('button', {class: 'btn', disabled: true}, t('comment.send'));
@@ -37,16 +38,22 @@ export const composer = ({kind, id, parent, to, label, onsent, focus}) => {
     return form;
 };
 
-/** @param {'projects' | 'studios'} kind */
+/**
+ * @param {'projects' | 'studios' | 'users'} kind
+ * @param {number | string} id 利用者のときは名前
+ */
 export const comments = (kind, id, {open = true, title = t('comments')} = {}) => {
-    const base = `/${kind}/${id}/comments`, place = {kind: kind.slice(0, -1), id: Number(id)}, undo = [];
+    const base = `/${kind}/${id}/comments`, place = {kind: kind.slice(0, -1), id: kind === 'users' ? id : Number(id)}, undo = [];
+    /** 1ページ分を読む。プロフィールだけは、数え方と形が違い、返信も一緒に来る */
+    const load = async at => { const d = await get(base, kind === 'users' ? {page: at} : {offset: at}); return kind === 'users' ? {items: profileComments(d.html), next: d.next} : d; };
+    const loadReplies = async (c, offset) => (c.thread ? {items: c.thread, next: null} : get(`${base}/${c.id}/replies`, {offset}));
     const one = (c, root) => {
         const replies = h('div', {class: 'replies'}), box = h('div');
         let shown = false;
         const show = () => {
             if (shown) return;
             shown = true; more?.remove();
-            replies.append(pager(offset => get(`${base}/${c.id}/replies`, {offset}), {kind: 'thread', render: x => one(x, c), empty: h('span')}).el);
+            replies.append(pager(offset => loadReplies(c, offset), {kind: 'thread', render: x => one(x, c), empty: h('span')}).el);
         };
         const more = !root && c.replies > 0 && h('button', {class: 'link', onclick: show}, t('comment.replies', {n: c.replies}));
         const answer = open && h('button', {class: 'link', onclick: () => {
@@ -58,7 +65,7 @@ export const comments = (kind, id, {open = true, title = t('comments')} = {}) =>
             h('div', null, h('p', {class: 'comment-head'}, h('a', {href: `/users/${c.author.name}`}, c.author.name), c.author.team && h('span', {class: 'team'}, t('team')), h('time', {datetime: c.at}, ago(c.at))), h('p', {class: 'comment-text'}, rich(c.html)), h('div', {class: 'row'}, answer, more), box, replies));
         return el;
     };
-    const list = pager(offset => get(base, {offset}), {kind: 'thread', render: c => one(c, null), empty: notice(t('comments.none'))});
+    const list = pager(load, {kind: 'thread', render: c => one(c, null), empty: notice(t('comments.none'))});
     const form = open ? composer({...place, label: t('comment.write'), onsent: c => { list.list.prepend(one(c, null)); list.el.querySelector('.notice')?.remove(); }}) : h('p', {class: 'fine'}, t('comments.closed'));
     if (form.dispose) undo.push(form.dispose);
     return {el: h('section', {class: 'section comments'}, h('h2', {class: 'label'}, title), form, list.el), dispose: () => { for (const f of undo) f(); }, first: list.first};

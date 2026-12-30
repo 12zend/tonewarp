@@ -3,6 +3,7 @@ import {config} from './config.js';
 import {h, toast} from './dom.js';
 import {t} from './i18n.js';
 import {ask, hasExtension, hasOldExtension, whenEnded} from './scratch.js';
+import {tidy} from './profile-comments.js';
 import {makeShapes} from './shape.js';
 import {store} from './store.js';
 
@@ -38,8 +39,15 @@ export const scratch = {
     /** @param {'love' | 'favorite'} kind */
     mark: async (kind, project, on) => (await act(kind, {project, on})).on,
     follow: async (name, on) => { follows = null; return (await act('follow', {name, on})).on; },
-    /** @param {'project' | 'studio'} kind */
-    comment: async (kind, id, {content, parent = null, to = null}) => shape.comment(await act('comment', {kind, id, content, parent, to}))
+    /**
+     * @param {'project' | 'studio' | 'user'} kind
+     * @param {number | string} id 利用者のときは名前
+     */
+    comment: async (kind, id, {content, parent = null, to = null}) => {
+        if (kind !== 'user') return shape.comment(await act('comment', {kind, id, content, parent, to}));
+        const c = await act('profileComment', {name: id, content, parent, to});
+        return shape.comment({...c, content: tidy(c.content)});
+    }
 };
 
 export const startAccount = async () => {

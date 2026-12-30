@@ -6,7 +6,9 @@ import {has, t} from './i18n.js';
 const failure = ({code, reason}) => Object.assign(new Error(code === 'rejected' ? t(has(`no.${reason}`) ? `no.${reason}` : 'no.other') : t(has(`ext.${code}`) ? `ext.${code}` : 'ext.broken')), {code, reason});
 
 const version = () => document.documentElement.dataset.tonewarpConnect;
-export const hasExtension = () => config.demo || version() === '2';
+export const hasExtension = () => config.demo || Number(version()) >= 2;
+/** 後から足した操作 → それができる版 */
+const SINCE = {profileComment: 3};
 /** ログイン情報をサーバーに渡していた頃の版。もう使わない */
 export const hasOldExtension = () => version() === '1';
 
@@ -25,6 +27,9 @@ const viaExtension = (action, args, {quiet = false, onwait = () => {}} = {}) => 
     postMessage({source: 'tonewarp-page', type: 'call', id, action, args, quiet}, location.origin);
 });
 /** @param {string} action extension/background.js の READS と WRITES にある名前 */
-export const ask = async (action, args = {}, opt = {}) => (config.demo ? (await import('./demo-account.js')).answer(action, args) : viaExtension(action, args, opt));
+export const ask = async (action, args = {}, opt = {}) => {
+    if (!config.demo && Number(version()) < SINCE[action]) throw failure({code: 'old'});
+    return config.demo ? (await import('./demo-account.js')).answer(action, args) : viaExtension(action, args, opt);
+};
 /** 拡張機能で「接続をやめる」が押された */
 export const whenEnded = f => addEventListener('message', e => { if (e.source === window && e.origin === location.origin && e.data?.source === 'tonewarp-connect' && e.data.ended) f(); });

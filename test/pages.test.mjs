@@ -171,6 +171,30 @@ test('利用者: フォロー / スタジオ / さがす', async () => {
     await b.until(() => b.$$('.card h3').length === 24);
     assert.equal(b.$('.tabs [aria-current]').textContent, '新しい');
 });
+test('プロフィールのコメント: 読む / 返信 / 続き / 送る / 返信する / 閉じているとき', async () => {
+    go('/users/yukidoke');
+    const all = () => b.$$('.comments > .pager > .thread > .comment'), one = await b.until(() => b.$('#comment-80001'));
+    assert.equal(all().length, 19, '消されたものは出さない');
+    assert.equal(one.querySelector('.comment-text').textContent, 'フォロー ありがとう！ '); assert.equal(one.querySelector('.emoji').getAttribute('src'), `${site.fake}/images/emoji/cat.png`);
+    assert.ok(b.$('#comment-80003 .team') && !one.querySelector('.team'));
+    b.button('返信 1 件を見る').click();
+    await b.until(() => b.$('#comment-80002')); assert.equal(b.$('#comment-80002 .comment-text').textContent, '@yukidoke こちらこそ'); assert.ok(b.$('#comment-80002 .comment-text a[href="/users/yukidoke"]'));
+    [...b.$$('.comments .more button')].at(-1).click(); await b.until(() => all().length === 32);
+    assert.ok(!b.$('.comments > .pager > .more button'));
+
+    const form = b.$('.comments > .composer'), text = form.querySelector('textarea'), send = v => { text.value = v; text.dispatchEvent(new Event('input')); form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true})); };
+    send('こんにちは <script>x</script>');
+    await b.until(() => all()[0].textContent.includes('こんにちは <script>x</script>')); assert.equal(text.value, '');
+    b.$('#comment-80003 .link').click();
+    const reply = b.$('#comment-80003 .composer'); reply.querySelector('textarea').value = 'わたしも'; reply.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => b.$('#comment-80003 .replies')?.textContent.includes('わたしも'));
+    const sent = JSON.parse(site.mock.state.calls.findLast(c => c.path === '/site-api/comments/user/yukidoke/add/').body); assert.equal(sent.parent_id, 80003); assert.ok(sent.commentee_id > 9000);
+
+    go('/users/nori-lab'); await b.until(() => b.text().includes('コメントはまだありません'));
+    go('/users/rokuro3d'); await b.until(() => b.$('.comments > .composer'));
+    const closed = b.$('.comments > .composer'); closed.querySelector('textarea').value = '届かない文'; closed.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => closed.querySelector('.form-error').textContent.includes('コメントが閉じられています')); assert.equal(closed.querySelector('textarea').value, '届かない文');
+});
 test('トップ: 遊んだ後は、続き・フォロー中・好みに合うものが出る。出さないものを選べる', async () => {
     go('/');
     await b.until(() => b.$$('h2').some(x => x.textContent === '最近遊んだ作品') && b.$$('h2').some(x => x.textContent === 'フォロー中の新作'));

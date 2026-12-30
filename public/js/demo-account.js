@@ -11,6 +11,7 @@ const actions = {
     mine: ({project}) => ({love: marks.love.has(project), fave: marks.favorite.has(project)}),
     love: ({project, on}) => put(marks.love, project, on), favorite: ({project, on}) => put(marks.favorite, project, on),
     follow: ({name, on}) => put(follows, name, on),
+    profileComment: args => actions.comment(args),
     comment: ({content, parent}) => ({id: next++, content: content.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), parent_id: parent, datetime_created: new Date().toISOString(), author: ME})
 };
 export const answer = async (action, args) => actions[action](args);

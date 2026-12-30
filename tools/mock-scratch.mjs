@@ -59,6 +59,12 @@ export const createMock = () => {
         ]);
         return state.comments.get(key);
     };
+    // 昔のページの部品。本物と同じく、字下げや改行が入る
+    const walls = new Map();
+    const wallOf = name => { const k = name.toLowerCase(); if (!walls.has(k)) walls.set(k, k === 'nori-lab' ? [] : [said(80001, 1, 'フォロー\n                    ありがとう！ <img src="//cdn.scratch.mit.edu/static/abc/images/emoji/cat.png" class="easter-egg">', {replies: [said(80002, 1, '<a href="/users/yukidoke">@yukidoke</a>\n                    こちらこそ', {parent_id: 80001})]}), said(80003, 2, '新作まってます'), said(80004, 3, '消されたもの', {removed: true}), ...Array.from({length: 30}, (_, i) => said(80100 + i, 4 + i, `あしあと ${i + 1}`))]); return walls.get(k); };
+    const box = c => `<div id="comments-${c.id}" class="comment " data-comment-id="${c.id}">\n  <div class="actions-wrap"></div>\n  <a href="/users/${c.author.username}" id="comment-user" data-comment-user="${c.author.username}"><img class="avatar" src="//cdn2.scratch.mit.edu/get_image/user/${c.author.id}_60x60.png" width="45" height="45"/></a>\n  <div class="info">\n    <div class="name">\n      <a href="/users/${c.author.username}">${c.author.username}</a>${c.id === 80003 ? '*' : ''}\n    </div>\n    <div class="content">\n      ${c.content}\n    </div>\n    <div>\n      <span class="time" title="${c.datetime_created}">${c.datetime_created}</span>\n      <a class="reply" style="display: none;" data-comment-id="${c.id}" data-parent-thread="${c.parent_id || c.id}" data-commentee-id="${c.author.id}" data-control="reply-to"><span>返信</span></a>\n    </div>\n  </div>\n</div>`;
+    const wall = (list, page) => { const at = (page - 1) * 20; return `${list.slice(at, at + 20).map(c => `<li class="top-level-reply${c.removed ? ' removed' : ''}">\n${box(c)}\n<ul class="replies" data-thread="comments-${c.id}">${(c.replies || []).map(r => `<li class="reply ">\n${box(r)}\n</li>`).join('')}</ul>\n</li>`).join('\n')}${list.length > at + 20 ? '<li class="more"><button data-control="load-more">もっと</button></li>' : ''}`; };
+    const no = data => `<script id="error-data" type="application/json">${JSON.stringify(data)}</script>`;
     const reply = said(60011, 2, 'ありがとう！いま次を作っています。', {parent_id: 60001});
 
     const server = http.createServer(async (q, s) => {
@@ -109,6 +115,19 @@ export const createMock = () => {
             return send(200, c);
         }
         if ((m = /^\/site-api\/users\/followers\/([\w-]+)\/(add|remove)\/$/.exec(p)) && q.method === 'PUT') { if (!signed || !own) return send(403, {}); state.follows[m[2] === 'add' ? 'add' : 'delete'](m[1]); return send(200, {}); }
+
+        if ((m = /^\/site-api\/comments\/user\/([\w-]+)\/(add\/)?$/.exec(p))) {
+            const list = wallOf(m[1]), page = Number(u.searchParams.get('page') || 1), html = 'text/html; charset=utf-8';
+            if (!m[2]) return page > 1 && (page - 1) * 20 >= list.length ? send(404, 'なし', html) : send(200, wall(list, page), html);
+            if (q.method !== 'POST' || !signed || !own) return send(403, 'だめ', html);
+            const d = JSON.parse(body);
+            if (d.content.includes('だめな言葉')) return send(200, no({error: 'isBad', status: {mute_status: {}}}), html);
+            if (m[1] === 'rokuro3d') return send(200, no({error: 'isDisallowed'}), html);
+            const c = said(state.next++, 0, d.content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), {parent_id: d.parent_id || null, datetime_created: new Date().toISOString(), author: {id: ACCOUNT.id, username: ACCOUNT.username}});
+            const up = list.find(x => x.id === d.parent_id);
+            if (up) (up.replies ||= []).push(c); else list.unshift(c);
+            return send(200, box(c), html);
+        }
 
         // --- 一覧 ---
         const search = u.searchParams.get('q') || '', mode = u.searchParams.get('mode'), hit = x => search === '*' || `${x.title} ${x.instructions} ${x.description} ${x.author.username}`.toLowerCase().includes(search.toLowerCase().replace(/^#/, ''));

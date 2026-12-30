@@ -31,12 +31,13 @@ export class Upstream {
     /**
      * @param {string} host config.hosts の名前
      * @param {string} path / で始まるもの。値の検査は呼ぶ側で済ませておく
+     * @param {{html?: boolean}} [opt] html: JSON ではなく、文字のまま受け取る
      * @returns {Promise<{status: number, headers: Headers, body: any}>} 4xx もそのまま返す (429 を除く)
      */
-    async call (host, path) {
+    async call (host, path, {html = false} = {}) {
         const base = this.hosts[host], url = new URL(path, base);
         if (!base || url.origin !== base) throw new Error(`許していない宛先: ${host} ${path}`);
-        const init = {headers: {'user-agent': this.userAgent, accept: 'application/json', referer: `${this.hosts.site}/`}, redirect: 'manual'}, tries = 3;
+        const init = {headers: {'user-agent': this.userAgent, accept: html ? 'text/html' : 'application/json', referer: `${this.hosts.site}/`}, redirect: 'manual'}, tries = 3;
         // fetch は、何かの持ち物として呼ぶと Cloudflare では動かない
         const {fetch: send} = this;
         await this.cooling(host);
@@ -47,7 +48,7 @@ export class Upstream {
             try {
                 [res, body] = await this.gates[host].run(async () => {
                     const r = await send(url, {...init, signal: AbortSignal.timeout(TIMEOUT)});
-                    return [r, await read(r)];
+                    return [r, await read(r, html)];
                 });
             } catch (e) {
                 if (i >= tries) throw Object.assign(down(), {cause: e});
@@ -69,8 +70,8 @@ export class Upstream {
         }
     }
     /** 読むだけ。無ければ 404 */
-    async get (host, path) {
-        const {status, body} = await this.call(host, path);
+    async get (host, path, opt) {
+        const {status, body} = await this.call(host, path, opt);
         if (status === 404) throw new HttpError(404, 'missing', '見つかりませんでした。非公開か、削除されたのかもしれません。');
         if (status === 401 || status === 403) throw new HttpError(403, 'denied', 'Scratch がこの内容を見せてくれませんでした。');
         if (status >= 400 || body === null) throw down();
@@ -78,10 +79,11 @@ export class Upstream {
     }
 }
 
-/** JSON を読む。JSON でなければ null */
-const read = async res => {
+/** 本文を読む。JSON のはずが JSON でなければ null */
+const read = async (res, html) => {
     if (Number(res.headers.get('content-length')) > MAX_BODY) throw new Error('応答が大きすぎます');
     const text = await res.text();
     if (text.length > MAX_BODY) throw new Error('応答が大きすぎます');
+    if (html) return text;
     try { return JSON.parse(text); } catch { return null; }
 };
