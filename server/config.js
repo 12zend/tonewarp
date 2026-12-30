@@ -15,22 +15,14 @@ export const SCRATCH = {
     images: 'https://cdn2.scratch.mit.edu'
 };
 
-/** @param {{edge?: boolean}} [opt] edge: Cloudflare Pages で動かすとき。設定が足りなければ、代わりを作らずに断る */
+/** @param {{edge?: boolean}} [opt] edge: Cloudflare Pages で動かすとき */
 export const readConfig = (env = {}, {edge = false} = {}) => {
     const port = Number(env.PORT || 8787);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT が正しくありません');
-    let secret = env.SESSION_SECRET || '', temporary = false;
-    if (!secret) {
-        // 実行環境がいくつもある場所で適当な鍵を作ると、ログインが切れたり切れなかったりする
-        if (edge) throw new Error('環境変数 SESSION_SECRET が設定されていません。32文字以上のランダムな文字列を入れて、もう一度デプロイしてください');
-        secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join(''); temporary = true;
-    }
-    if (secret.length < 32) throw new Error('SESSION_SECRET は32文字以上にしてください');
     // Cloudflare では、届いた URL がそのままこのサイトの場所。プレビューや独自ドメインでも動くように、設定では決めない
     const origin = !edge && env.PUBLIC_ORIGIN ? url(env.PUBLIC_ORIGIN, 'PUBLIC_ORIGIN') : null;
     return {
-        port, host: env.HOST || '127.0.0.1', origin, secure: !!origin?.startsWith('https:'), secret, temporary, edge,
-        passwordLogin: env.PASSWORD_LOGIN === '1',
+        port, host: env.HOST || '127.0.0.1', origin, secure: !!origin?.startsWith('https:'), edge,
         trustProxy: env.TRUST_PROXY === '1',
         demo: env.TONEWARP_DEMO === '1',
         userAgent: env.SCRATCH_USER_AGENT || 'tonewarp/0.1',

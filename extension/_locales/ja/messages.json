@@ -3,43 +3,49 @@
     "message": "tonewarp connect"
   },
   "description": {
-    "message": "このブラウザーの Scratch のログインを、同意した人だけ、非公式サイト __HOST__ で使えるようにします。"
+    "message": "非公式サイト __HOST__ から、このブラウザーの Scratch のログインで、コメントや「好き」を送れるようにします。"
   },
   "ask_title": {
-    "message": "Scratch のログインを tonewarp に渡しますか？"
+    "message": "tonewarp から Scratch に送れるようにしますか？"
   },
   "ask_lede": {
-    "message": "tonewarp から、あなたの Scratch アカウントでコメントなどを送れるようになります。同意するまで、何も読み取らず、何も送りません。"
+    "message": "tonewarp で押したコメントや「好き」を、この拡張機能が、このブラウザーから Scratch に直接送ります。同意するまで、何も読み取らず、何も送りません。"
   },
   "what_h": {
-    "message": "渡すもの"
+    "message": "使うもの"
   },
   "what": {
-    "message": "Scratch のログイン情報 (scratchsessionsid という Cookie の値)。パスワードではありませんが、これを持つ人は、あなたとして Scratch を使えます。"
-  },
-  "where_h": {
-    "message": "渡す先"
-  },
-  "where": {
-    "message": "ここのサーバーだけに、暗号化された通信 (HTTPS) で送ります。サーバーは、あなたの操作を Scratch に届けるときに使います。"
+    "message": "このブラウザーの Scratch のログイン。拡張機能は、Scratch からあなたのユーザー名、ユーザー番号、操作に要る合言葉 (トークン) を受け取り、送信に要る合札 (scratchcsrftoken という Cookie) を読みます。パスワードは読みません。"
   },
   "use_h": {
     "message": "使い道"
   },
   "use": {
-    "message": "あなたの Scratch のユーザー名を確かめる。あなたが押したときに、コメント、好き、お気に入り、フォローを送る。フォロー中の人の新作と、好きを付けたかどうかを表示する。広告には使わず、売りません。"
+    "message": "あなたが押したときに、コメント、好き、お気に入り、フォローを送る。フォロー中の人とその新作、好きやお気に入りを付けたかどうかを受け取る。広告には使わず、売りません。"
+  },
+  "where_h": {
+    "message": "送る先"
+  },
+  "where": {
+    "message": "Scratch (scratch.mit.edu と api.scratch.mit.edu) だけに、暗号化された通信 (HTTPS) で送ります。ログイン情報を tonewarp のサーバーに渡すことはありません。"
+  },
+  "site_h": {
+    "message": "頼めるサイト"
+  },
+  "site": {
+    "message": "操作を頼めるのは、このサイトだけです。このサイトの画面には、ユーザー名と操作の結果を渡します。ログイン情報は渡しません。"
   },
   "keep_h": {
     "message": "保存"
   },
   "keep": {
-    "message": "サーバーが暗号化し、このブラウザーの Cookie に入れます。14日で期限が切れます。サーバーには保存しません。"
+    "message": "拡張機能が残すのは、同意したという印だけです。トークンは最長1分、送りすぎを防ぐための送信時刻はブラウザーを閉じるまで、メモリーに置きます。"
   },
   "next_h": {
     "message": "次から"
   },
   "next": {
-    "message": "1度ログインすると、tonewarp を開いたときに自動でログインし直します。そのときも、同じ情報を渡します。"
+    "message": "1度ログインすると、tonewarp を開いたときに自動でログインした状態になります。"
   },
   "stop_h": {
     "message": "やめるとき"
@@ -51,25 +57,25 @@
     "message": "保護者の同意が必要な年齢の人は、先に保護者と相談してください。"
   },
   "agree": {
-    "message": "同意して渡す"
+    "message": "同意して使う"
   },
   "decline": {
-    "message": "渡さない"
+    "message": "使わない"
   },
   "chrome_asks": {
-    "message": "同意すると、続けてブラウザーが scratch.mit.edu へのアクセスの許可を求めます。"
+    "message": "同意すると、続けてブラウザーが Scratch の2つのサイトへのアクセスの許可を求めます。"
   },
   "on_title": {
-    "message": "tonewarp に渡すことに同意しています"
+    "message": "tonewarp から Scratch に送れます"
   },
   "on_lede": {
-    "message": "__HOST__ が、このブラウザーの Scratch のログインを使えます。"
+    "message": "__HOST__ で押した操作を、このブラウザーの Scratch のログインで送ります。"
   },
   "stop_button": {
     "message": "接続をやめる"
   },
   "stop_note": {
-    "message": "同意と、scratch.mit.edu へのアクセスの許可を取り消し、tonewarp からログアウトします。Scratch のほうはログインしたままです。"
+    "message": "同意と、Scratch へのアクセスの許可を取り消し、tonewarp からログアウトします。Scratch のほうはログインしたままです。"
   },
   "privacy": {
     "message": "プライバシーポリシー"
@@ -78,12 +84,12 @@
     "message": "tonewarp は、Scratch 財団とも Scratch チームとも関係のない、非公式のサイトです。"
   },
   "refused": {
-    "message": "許可されなかったので、何も渡していません。"
+    "message": "許可されなかったので、何も読み取っていません。"
   },
   "done": {
     "message": "同意しました。tonewarp のページで「ログイン」を押してください。"
   },
   "stopped": {
-    "message": "接続をやめました。開いている tonewarp からはログアウトします。開いていなければ、次に開いたときにログアウトします。"
+    "message": "接続をやめました。tonewarp からはログアウトしています。"
   }
 }

@@ -46,7 +46,7 @@ const thumbnail = p => {
 const face = id => { const [a, c] = COLORS[id % COLORS.length]; return `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90"><rect width="90" height="90" fill="${a}"/><circle cx="45" cy="52" r="27" fill="${c}"/><circle cx="36" cy="48" r="4" fill="${a}"/><circle cx="54" cy="48" r="4" fill="${a}"/></svg>`; };
 
 /** デモのアカウント。実在しない */
-export const ACCOUNT = {username: 'demo_user', password: 'demo-password', id: 9100, token: 'demo:token-1', session: '".demoSessionValue_0123456789:abc:DEF_ghi-123"'};
+export const ACCOUNT = {username: 'demo_user', id: 9100, token: 'demo:token-1', session: '".demoSessionValue_0123456789:abc:DEF_ghi-123"'};
 const studio = {id: 501, title: '週末ゲームジャム', description: '2日で作った小さなゲームを集めています。', host: 9001, open_to_all: true, comments_allowed: true, image: '', history: {created: day(80), modified: day(1)}, stats: {followers: 214, managers: 4, projects: 24}};
 
 export const createMock = () => {
@@ -68,7 +68,9 @@ export const createMock = () => {
         const trouble = state.fail.findIndex(f => p.startsWith(f.path));
         if (trouble >= 0) { const f = state.fail[trouble]; if (--f.times <= 0) state.fail.splice(trouble, 1); return send(f.status, f.body || {}, 'application/json', f.headers); }
         const from = Number(u.searchParams.get('offset') || 0), limit = Number(u.searchParams.get('limit') || 20), cut = l => l.slice(from, from + limit);
-        const signed = (q.headers.cookie || '').includes(`scratchsessionsid=${ACCOUNT.session}`), able = signed && q.headers['x-token'] === state.token;
+        const signed = (q.headers.cookie || '').includes(`scratchsessionsid=${ACCOUNT.session}`), token = q.headers['x-token'] === state.token;
+        // 書き込みは、公式の画面と同じ印 (Cookie・合言葉・合札・自分のページからの Referer) がそろったときだけ
+        const csrf = /(?:^|; )scratchcsrftoken=(\w+)/.exec(q.headers.cookie || '')?.[1], own = !!csrf && q.headers['x-csrftoken'] === csrf && (q.headers.referer || '').startsWith('https://scratch.mit.edu/'), able = signed && token && own;
         const sorted = (list, mode) => [...list].sort(mode === 'recent' ? (a, c) => (a.history.shared < c.history.shared ? 1 : -1) : mode === 'popular' ? (a, c) => c.stats.views - a.stats.views : (a, c) => c.stats.loves / c.stats.views * Math.log(c.stats.views) - a.stats.loves / a.stats.views * Math.log(a.stats.views));
         let m;
 
@@ -89,18 +91,15 @@ export const createMock = () => {
         if (/^\/projects\/\d+\/embed$/.test(p)) return send(200, '<!doctype html><meta charset="utf-8"><title>embed</title><body style="margin:0;display:grid;place-items:center;height:100vh;font:16px sans-serif;background:#eee">公式プレイヤーの代わり (デモ)</body>', 'text/html; charset=utf-8');
 
         // --- アカウント ---
-        if (p === '/session/') return send(200, signed ? {user: {id: ACCOUNT.id, username: ACCOUNT.username, token: state.token, banned: false, thumbnailUrl: ''}, permissions: {mute_status: {}}, flags: {}} : {flags: {}});
-        if (p === '/login/' && q.method === 'POST') {
-            const d = JSON.parse(body);
-            return d.username === ACCOUNT.username && d.password === ACCOUNT.password ? send(200, [{username: d.username, success: 1}], 'application/json', {'set-cookie': `scratchsessionsid=${ACCOUNT.session}; Path=/; HttpOnly; SameSite=Lax`}) : send(403, [{success: 0, msg: 'Incorrect username or password.'}]);
-        }
+        if (p === '/csrf_token/') return send(200, '', 'text/html', {'set-cookie': 'scratchcsrftoken=freshCsrf1; Path=/; SameSite=Lax'});
+        if (p === '/session/') return send(200, signed && q.headers['x-requested-with'] === 'XMLHttpRequest' ? {user: {id: ACCOUNT.id, username: ACCOUNT.username, token: state.token, banned: false, thumbnailUrl: ''}, permissions: {mute_status: {}}, flags: {}} : {flags: {}});
         if ((m = /^\/(proxy\/)?projects\/(\d+)\/(loves|favorites)\/user\/([\w-]+)$/.exec(p))) {
-            if (!able) return send(403, {code: 'Forbidden'});
+            if (!(m[1] ? able : token)) return send(403, {code: 'Forbidden'});
             const set = state[m[3]], n = +m[2];
             if (m[1] && q.method === 'POST') set.add(n); else if (m[1] && q.method === 'DELETE') set.delete(n);
             return send(200, {projectId: m[2], [m[3] === 'loves' ? 'userLove' : 'userFavorite']: set.has(n), statusChanged: q.method !== 'GET'});
         }
-        if ((m = /^\/proxy\/comments\/(project|studio)\/(\d+)\/$/.exec(p)) && q.method === 'POST') {
+        if ((m = /^\/proxy\/comments\/(project|studio)\/(\d+)$/.exec(p)) && q.method === 'POST') {
             if (!able) return send(403, {code: 'Forbidden'});
             const d = JSON.parse(body);
             if (d.content.includes('だめな言葉')) return send(200, {rejected: 'isBad', status: {mute_status: {}}});
@@ -109,7 +108,7 @@ export const createMock = () => {
             if (!d.parent_id) list.unshift(c); else { const up = list.find(x => x.id === d.parent_id); if (up) up.reply_count++; (state.replies ||= []).push(c); }
             return send(200, c);
         }
-        if ((m = /^\/site-api\/users\/followers\/([\w-]+)\/(add|remove)\/$/.exec(p)) && q.method === 'PUT') { if (!signed) return send(403, {}); state.follows[m[2] === 'add' ? 'add' : 'delete'](m[1]); return send(200, {}); }
+        if ((m = /^\/site-api\/users\/followers\/([\w-]+)\/(add|remove)\/$/.exec(p)) && q.method === 'PUT') { if (!signed || !own) return send(403, {}); state.follows[m[2] === 'add' ? 'add' : 'delete'](m[1]); return send(200, {}); }
 
         // --- 一覧 ---
         const search = u.searchParams.get('q') || '', mode = u.searchParams.get('mode'), hit = x => search === '*' || `${x.title} ${x.instructions} ${x.description} ${x.author.username}`.toLowerCase().includes(search.toLowerCase().replace(/^#/, ''));
@@ -125,7 +124,7 @@ export const createMock = () => {
         if ((m = /^\/studios\/(\d+)\/comments(?:\/(\d+)\/replies)?$/.exec(p))) return send(200, cut(m[2] ? [reply] : listOf(`studio${m[1]}`)));
         if (p === '/studios/501') return send(200, studio);
         if (p === '/studios/501/projects') return send(200, cut(projects.slice(60, 84).map(x => ({id: x.id, title: x.title, image: '', creator_id: x.author.id, username: x.author.username, avatar: {}, actor_id: 1}))));
-        if ((m = /^\/users\/([\w-]+)\/following\/users\/projects$/.exec(p))) return able ? send(200, cut(sorted(projects.filter(x => state.follows.has(x.author.username)), 'recent'))) : send(403, {});
+        if ((m = /^\/users\/([\w-]+)\/following\/users\/projects$/.exec(p))) return token ? send(200, cut(sorted(projects.filter(x => state.follows.has(x.author.username)), 'recent'))) : send(403, {});
         if ((m = /^\/users\/([\w-]+)\/following$/.exec(p))) return send(200, cut([...state.follows].map(n => user(PEOPLE.indexOf(n)))));
         if ((m = /^\/users\/([\w-]+)(?:\/(projects|favorites))?$/.exec(p))) {
             const i = PEOPLE.findIndex(n => n.toLowerCase() === m[1].toLowerCase()), me = m[1] === ACCOUNT.username;

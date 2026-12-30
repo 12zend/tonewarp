@@ -1,49 +1,30 @@
-// tonewarp のページと拡張機能の橋渡し。
-// ログイン情報はページのスクリプトには見せず、ここから直接 tonewarp のサーバーへ渡す。ページに返すのは名前だけ
+// tonewarp のページと拡張機能の橋渡し。頼みを background.js に伝え、結果だけをページに返す
 const ORIGIN = '__ORIGIN__';
 
 if (location.origin === ORIGIN && window === window.top) {
-    document.documentElement.dataset.tonewarpConnect = '1';
+    // 数字は、ページとのやりとりの版
+    document.documentElement.dataset.tonewarpConnect = '2';
     const say = out => postMessage({source: 'tonewarp-connect', ...out}, ORIGIN);
-    const post = (path, body) => fetch(`${ORIGIN}/api/${path}`, {method: 'POST', credentials: 'same-origin', headers: {'content-type': 'application/json', 'x-tonewarp': '1'}, body: JSON.stringify(body)});
-    let busy = false;
-    /** 確認画面の返事を待っている頼みの番号 */
-    let waiting = null;
+    /** 確認画面の返事を待っている頼み */
+    const waiting = new Map();
 
-    const connect = async (id, quiet) => {
-        if (busy) return;
-        busy = true;
+    const call = async (id, message) => {
         let out;
-        try {
-            const got = await chrome.runtime.sendMessage({type: 'read', quiet});
-            if (got.failed) throw new Error('読めない');
-            if (got.consent && quiet) out = {code: 'consent', message: '拡張機能での確認がまだです。'};
-            else if (got.consent) { waiting = id; out = {waiting: true}; }
-            else if (!got.sessionId) out = {code: 'signedout', message: 'このブラウザーでは Scratch にログインしていません。Scratch でログインしてから、もう一度押してください。'};
-            else {
-                const res = await post('session', {sessionId: got.sessionId}), data = await res.json();
-                out = res.ok ? {user: data.user} : {code: data.error, message: data.message};
-            }
-        } catch { out = {code: 'broken', message: 'つなげませんでした。ページを読み込み直して、もう一度お試しください。'}; }
-        busy = false;
+        try { out = await chrome.runtime.sendMessage(message); } catch { out = {error: {code: 'broken'}}; }
+        if (out.waiting) waiting.set(id, message);
         say({id, ...out});
     };
-    /** 接続をやめたら、tonewarp の Cookie に残っているログインも消す。だめなら次に開いたときにやり直す */
-    const clear = async () => {
-        try { if ((await post('logout', {})).ok) { await chrome.runtime.sendMessage({type: 'cleared'}); say({cleared: true}); } } catch { /* 印は残っている */ }
-    };
-
     addEventListener('message', e => {
         const d = e.data;
-        if (e.source === window && e.origin === ORIGIN && d?.source === 'tonewarp-page' && d.type === 'connect') return connect(d.id, d.quiet === true);
+        if (e.source !== window || e.origin !== ORIGIN || d?.source !== 'tonewarp-page' || d.type !== 'call') return;
+        // 利用者が、今このページを押したり打ったりしたか。ページのスクリプトには偽れない
+        return call(d.id, {type: 'call', action: d.action, args: d.args, quiet: d.quiet === true, gesture: navigator.userActivation.isActive});
     });
     // 届くのは、拡張機能の中 (panel.js) からだけ
     chrome.runtime.onMessage.addListener(m => {
-        if (m?.type === 'clear') clear();
-        if (waiting === null || (m?.type !== 'agreed' && m?.type !== 'declined')) return;
-        const id = waiting;
-        waiting = null;
-        if (m.type === 'agreed') connect(id, false); else say({id, code: 'declined', message: 'ログイン情報は渡していません。'});
+        if (m?.type === 'ended') say({ended: true});
+        if (m?.type !== 'agreed' && m?.type !== 'declined') return;
+        for (const [id, message] of waiting) if (m.type === 'agreed') call(id, message); else say({id, error: {code: 'declined'}});
+        waiting.clear();
     });
-    chrome.runtime.sendMessage({type: 'state'}).then(s => { if (s?.clear) return clear(); }, () => {});
 }

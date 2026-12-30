@@ -35,7 +35,7 @@ export const createStatic = (root, config) => {
     /** 中身・ETag・圧縮したもの。ファイルが変わったら作り直す */
     const known = new Map();
     const secure = securityHeaders(config);
-    const settings = JSON.stringify({projects: config.hosts.projects, assets: config.hosts.assets, scratch: config.hosts.site, demo: config.demo}).replace(/</g, '\\u003c');
+    const settings = JSON.stringify({projects: config.hosts.projects, assets: config.hosts.assets, images: config.hosts.images, scratch: config.hosts.site, demo: config.demo}).replace(/</g, '\\u003c');
 
     const load = async file => {
         const stat = await fs.stat(file).catch(() => null);

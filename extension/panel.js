@@ -1,5 +1,5 @@
-// 拡張機能の画面。何を・どこへ・何のために渡すかを見せて同意をもらい、いつでもやめられるようにする
-const TERMS = '1 __ORIGIN__', SCRATCH = {origins: ['https://scratch.mit.edu/*']};
+// 拡張機能の画面。何を・何のために使うかを見せて同意をもらい、いつでもやめられるようにする
+const TERMS = '2 __ORIGIN__', SCRATCH = {origins: ['https://scratch.mit.edu/*', 'https://api.scratch.mit.edu/*']};
 const $ = id => document.getElementById(id), t = key => chrome.i18n.getMessage(key);
 const asked = Number(new URLSearchParams(location.search).get('tab')) || null;
 
@@ -20,7 +20,6 @@ $('agree').addEventListener('click', async () => {
     $('agree').disabled = false;
     if (!ok) { $('status').textContent = t('refused'); return; }
     await chrome.storage.local.set({agreed: TERMS});
-    await chrome.storage.local.remove('clear');
     show(true);
     if (answered) { $('status').textContent = t('done'); return; }
     answered = true;
@@ -35,11 +34,10 @@ addEventListener('pagehide', () => { if (!answered) { answered = true; tell(aske
 
 $('stop').addEventListener('click', async () => {
     $('stop').disabled = true;
-    await chrome.storage.local.set({clear: true});
-    await chrome.storage.local.remove('agreed');
+    await chrome.storage.local.clear();
     await chrome.permissions.remove(SCRATCH).catch(() => false);
     // どのタブが tonewarp かを知る権限は持っていないので、全部に送る。受け取れるのは tonewarp のページだけ
-    await Promise.all((await chrome.tabs.query({})).map(x => tell(x.id, 'clear')));
+    await Promise.all((await chrome.tabs.query({})).map(x => tell(x.id, 'ended')));
     $('stop').disabled = false;
     show(false); $('status').textContent = t('stopped');
 });

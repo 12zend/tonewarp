@@ -1,11 +1,25 @@
 // 画面の一通りの流れ。偽の Scratch・本物のサーバー・本物の画面コード・本物の ttw (絵と音を除く) をつなげて動かす
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {ACCOUNT, MUSIC, OLD} from '../tools/mock-scratch.mjs';
+import {build} from '../tools/build-extension.mjs';
+import {install} from './chrome.mjs';
 import {boot} from './helper.mjs';
 import {browse} from './browser.mjs';
 
-let site, b, Player, store, go;
+let site, b, Player, store, go, ext;
+/** 組み立てた拡張機能を、このページに入れる。ページとのやりとりは本物のコードどうし */
+const addExtension = () => {
+    const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tonewarp-page-')), 'dist'), hears = [];
+    const message = data => { const e = new MessageEvent('message', {data, origin: location.origin}); Object.defineProperty(e, 'source', {value: globalThis}); return e; };
+    build(site.base, dir);
+    globalThis.top = globalThis;
+    ext = install(dir, site.fake, {site: site.base, agreed: false, cookies: {scratchsessionsid: ACCOUNT.session, scratchcsrftoken: 'csrf1'}, page: {window: globalThis, document, listen: f => hears.push(f), deliver: d => dispatchEvent(message(d))}});
+    globalThis.postMessage = d => { for (const f of hears) f({source: globalThis, origin: location.origin, data: structuredClone(d)}); };
+};
 before(async () => {
     site = await boot(); b = await browse(site);
     ({go} = await import('../public/js/main.js'));
@@ -113,13 +127,16 @@ test('コメント: つなぐ → 送る。文字はそのまま文字として�
     form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
     const dialog = await b.until(() => b.$('dialog'));
     assert.equal(site.mock.state.calls.filter(c => c.path.startsWith('/proxy/comments')).length, 0, 'つなぐ前には送らない');
-    const [name, pass] = dialog.querySelectorAll('input'), login = dialog.querySelector('form');
-    name.value = ACCOUNT.username; pass.value = 'wrong'; login.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
-    await b.until(() => dialog.querySelector('.form-error').textContent.includes('ログインできませんでした'));
-    pass.value = ACCOUNT.password; login.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    assert.ok(dialog.textContent.includes('拡張機能を使う'));
+    dialog.close(); addExtension();
+    form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    b.button('Scratch のログインで続ける').click();
+    await b.until(() => b.$('dialog .form-error').textContent.includes('確認画面を開きました'));
+    assert.equal(ext.sent.length, 0, '同意する前は Scratch に何も聞かない');
+    await (await ext.panel('?tab=7')).press('agree');
     await b.until(() => b.$$('.comment').some(c => c.textContent.includes('<img src=x onerror=alert(1)> 最高 😀')));
     assert.ok(!b.$('.comment-text img[src="x"]')); assert.equal(text.value, '');
-    assert.equal(site.mock.state.calls.filter(c => c.path === '/proxy/comments/project/1005/').length, 1);
+    assert.equal(site.mock.state.calls.filter(c => c.path === '/proxy/comments/project/1005').length, 1);
     assert.ok(!b.$('dialog') && b.$('.me summary'));
 });
 test('コメント: 断られたら理由を出し、文は残す / 返信は元のコメントに付く', async () => {
@@ -131,7 +148,7 @@ test('コメント: 断られたら理由を出し、文は残す / 返信は元
     const reply = b.$('#comment-60002 .composer');
     reply.querySelector('textarea').value = 'わかります'; reply.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
     await b.until(() => b.$('#comment-60002 .replies')?.textContent.includes('わかります'));
-    const sent = JSON.parse(site.mock.state.calls.findLast(c => c.path === '/proxy/comments/project/1005/').body);
+    const sent = JSON.parse(site.mock.state.calls.findLast(c => c.path === '/proxy/comments/project/1005').body);
     assert.deepEqual([sent.parent_id, sent.commentee_id > 9000], [60002, true]);
 });
 test('好き: 付ける・消す・失敗したら戻す', async () => {
@@ -170,8 +187,8 @@ test('履歴: 並ぶ / すべて消す', async () => {
 test('接続の確認のページ', async () => {
     go('/check');
     await b.until(() => b.text().includes('Scratch につながっています。'));
-    assert.deepEqual(b.$$('.checks strong').map(x => x.textContent), Array(5).fill('OK'));
-    site.mock.state.fail.push({path: '/session/', status: 403, times: 1});
+    assert.deepEqual(b.$$('.checks strong').map(x => x.textContent), Array(4).fill('OK'));
+    site.mock.state.fail.push({path: '/explore/projects', status: 403, times: 1});
     b.button('もう一度調べる').click();
     await b.until(() => b.text().includes('Scratch がこのサーバーからの通信を断っています (403)'));
 });
@@ -179,24 +196,18 @@ test('知らないページ / このサイトについて / ログアウト', as
     go('/about'); assert.ok(b.text().includes('GPL-3.0'));
     go('/nothing'); assert.ok(b.text().includes('このページはありません'));
     b.button('ログアウト').click(); await b.until(() => b.button('ログイン'));
-    assert.equal(site.jar.cookie, '');
+    assert.equal(store.autoConnect(), false);
 });
-test('拡張機能: 確認画面の返事を待って、そのままログインする。やめるとログアウトする', async () => {
-    const send = globalThis.postMessage, asked = [];
-    const answer = data => { const e = new MessageEvent('message', {data: {source: 'tonewarp-connect', ...data}, origin: location.origin}); Object.defineProperty(e, 'source', {value: globalThis}); dispatchEvent(e); };
-    globalThis.postMessage = d => asked.push(d);
+test('tonewarp のサーバーには、読む通信しか行かない', () => {
+    assert.ok(b.seen.length > 20 && ext.sent.length > 5 && b.seen.every(x => x.startsWith('GET ')), b.seen.filter(x => !x.startsWith('GET ')).join());
+    assert.ok(!b.seen.some(x => x.includes(ACCOUNT.username) || x.includes('/api/me')));
+});
+test('拡張機能: やめるとログアウトする / 古い版は入れ替えを頼む', async () => {
+    const {account, openDialog} = await import('../public/js/account.js');
+    const done = openDialog(); b.button('Scratch のログインで続ける').click();
+    assert.equal(await done, true); assert.equal(account.user.name, ACCOUNT.username); assert.equal(store.autoConnect(), true);
+    await (await ext.panel()).press('stop');
+    await b.until(() => account.user === null); assert.equal(store.autoConnect(), false);
     document.documentElement.dataset.tonewarpConnect = '1';
-    try {
-        const {account, openDialog, signOut} = await import('../public/js/account.js');
-        await signOut();
-        const done = openDialog();
-        b.button('Scratch のログインで続ける').click();
-        assert.equal(asked[0].quiet, false);
-        answer({id: asked[0].id, waiting: true});
-        assert.ok(b.$('.form-error').textContent.includes('確認画面を開きました'));
-        answer({id: asked[0].id, user: {id: 1, name: 'someone', avatar: null}});
-        assert.equal(await done, true); assert.equal(account.user.name, 'someone'); assert.equal(store.autoConnect(), true);
-        answer({cleared: true});
-        await b.until(() => account.user === null); assert.equal(store.autoConnect(), false);
-    } finally { globalThis.postMessage = send; delete document.documentElement.dataset.tonewarpConnect; }
+    openDialog(); assert.ok(b.$('dialog').textContent.includes('拡張機能を新しくしてください')); b.$('dialog').close();
 });

@@ -1,6 +1,6 @@
 // 作品のページ。左に作品・題名・コメント、右に使い方と次の作品
-import {account, withAccount} from '../account.js';
-import {del, get, post} from '../api.js';
+import {account, scratch, withAccount} from '../account.js';
+import {get} from '../api.js';
 import {card, face, skeleton} from '../cards.js';
 import {comments} from '../comments.js';
 import {config} from '../config.js';
@@ -21,7 +21,7 @@ const toggle = (p, {path, kind, label, number}) => {
         busy = true;
         const was = on;
         put(!was);
-        try { put((await (was ? del : post)(`/projects/${p.id}/${path}`)).on); store.marked(p, kind, on); } catch (e) { put(was); toast(e.message); } finally { busy = false; }
+        try { put(await scratch.mark(path, p.id, !was)); store.marked(p, kind, on); } catch (e) { put(was); toast(e.message); } finally { busy = false; }
     }));
     draw();
     // すでに押してあった分は、数に入っている
@@ -40,7 +40,7 @@ export const project = ({params: [id], stage: make = createStage}) => {
         const love = toggle(p, {path: 'love', kind: 'love', label: '好き', number: p.loves}), fave = toggle(p, {path: 'favorite', kind: 'fave', label: 'お気に入り', number: p.faves});
         const mine = u => {
             if (!u) { love.know(false); fave.know(false); return; }
-            get(`/projects/${id}/mine`).then(m => { if (gone) return; love.know(m.love); fave.know(m.fave); }, () => {});
+            scratch.mine(p.id).then(m => { if (gone) return; love.know(m.love); fave.know(m.fave); }, () => {});
         };
         mine(account.user); undo.push(account.onchange(mine));
         const copy = h('button', {class: 'ghost', onclick: async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('リンクをコピーしました'); } catch { toast('コピーできませんでした。アドレスバーからコピーしてください'); } }}, 'リンクをコピー');

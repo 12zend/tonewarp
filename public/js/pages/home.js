@@ -1,5 +1,5 @@
 // トップ。検索から始まり、前回のおすすめをまず出して、裏で新しいものを作る
-import {account} from '../account.js';
+import {account, scratch} from '../account.js';
 import {get} from '../api.js';
 import {card, compose, index, section, skeleton, thumb} from '../cards.js';
 import {failed, h, toast} from '../dom.js';
@@ -59,7 +59,7 @@ export const home = () => {
     const follow = h('div', {class: 'slot'}), rest = h('div', {class: 'slot'});
     const showFollow = u => {
         follow.replaceChildren();
-        if (u) get('/me/feed').then(d => { if (!gone && account.user === u && d.items.length) follow.replaceChildren(section('フォロー中の新作', index(d.items.slice(0, 6), {when: true}))); }, () => {});
+        if (u) scratch.feed().then(d => { if (!gone && account.user === u && d.items.length) follow.replaceChildren(section('フォロー中の新作', index(d.items.slice(0, 6), {when: true}))); }, () => {});
     };
     get('/featured').then(d => {
         if (gone) return;

@@ -1,5 +1,5 @@
 // Chrome ウェブストアに出す ZIP を作る: npm run package:extension
-// 渡す相手の URL は package.json の package:extension に1か所だけ書いてある
+// 操作を頼めるサイトの URL は package.json の package:extension に1か所だけ書いてある
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -25,7 +25,7 @@ export const zip = files => {
 };
 export const pack = (site, out) => {
     const dir = path.join(out, 'unpacked');
-    if (!site?.startsWith('https://')) throw new Error('ストアに出す拡張機能の渡す相手は、https の URL にしてください');
+    if (!site?.startsWith('https://')) throw new Error('ストアに出すときは、サイトの URL を https にしてください');
     const origin = build(site, dir), {version} = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
     const file = path.join(out, `tonewarp-connect-${version}.zip`);
     fs.writeFileSync(file, zip(FILES.map(f => [f, fs.readFileSync(path.join(dir, f))])));

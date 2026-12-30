@@ -7,7 +7,7 @@ const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://lo
 /** 偽の Scratch と tonewarp を立てる */
 export const boot = async (env = {}) => {
     const mock = createMock(), fake = await listen(mock);
-    const config = readConfig({PORT: '0', SESSION_SECRET: 'x'.repeat(40), PASSWORD_LOGIN: '1', SCRATCH_API: fake, SCRATCH_SITE: fake, SCRATCH_PROJECTS: fake, SCRATCH_ASSETS: fake, SCRATCH_IMAGES: fake, ...env});
+    const config = readConfig({PORT: '0', SCRATCH_API: fake, SCRATCH_SITE: fake, SCRATCH_PROJECTS: fake, SCRATCH_ASSETS: fake, SCRATCH_IMAGES: fake, ...env});
     const server = createServer(config, {sleep: async () => {}, log: () => {}}), base = await listen(server);
     const jar = {cookie: ''};
     const call = async (method, path, body, headers = {}) => {

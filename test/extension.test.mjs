@@ -1,123 +1,165 @@
-// 拡張機能 → サーバー → Scratch の流れ。chrome の API は代わりを使う
+// 拡張機能 → Scratch の流れ。chrome の API は代わりを使う (chrome.mjs)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {after, before, test} from 'node:test';
-import vm from 'node:vm';
+import {after, before, beforeEach, test} from 'node:test';
 import zlib from 'node:zlib';
-import {Window} from 'happy-dom';
 import {build, FILES} from '../tools/build-extension.mjs';
-import {pack} from '../tools/package-extension.mjs';
 import {ACCOUNT} from '../tools/mock-scratch.mjs';
+import {pack} from '../tools/package-extension.mjs';
+import {ACCESS, install, settle} from './chrome.mjs';
 import {boot} from './helper.mjs';
 
 let site, dir;
 before(async () => { site = await boot(); dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tonewarp-ext-')); build(site.base, dir); });
 after(() => { site.close(); fs.rmSync(dir, {recursive: true}); });
+beforeEach(() => { site.mock.state.calls.length = 0; site.mock.state.fail.length = 0; });
+const signedIn = () => ({scratchsessionsid: ACCOUNT.session, scratchcsrftoken: 'csrfValue1'});
+const load = (o = {}) => install(dir, site.fake, {site: site.base, cookies: signedIn(), ...o});
+const as = ACCOUNT.username, writes = () => site.mock.state.calls.filter(c => c.method !== 'GET');
+const code = async p => (await p).error?.code;
 
-const SCRATCH = 'https://scratch.mit.edu/*';
-/** 拡張機能の3つの部品 (background・content・panel) を、代わりの chrome でつなぐ */
-const load = ({cookie, at = site.base, agreed = true, allow = true, stored = agreed ? {agreed: `1 ${site.base}`} : {}, granted = agreed} = {}) => {
-    const inbox = [], asked = [], opened = [], heard = {}, x = {inbox, asked, opened, stored, granted, closed: 0};
-    const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
-    const words = JSON.parse(read('_locales/ja/messages.json'));
-    const storage = {local: {get: async k => ({[k]: stored[k]}), set: async o => { Object.assign(stored, o); }, remove: async k => { delete stored[k]; }}};
-    const permissions = {contains: async p => { assert.equal(p.origins[0], SCRATCH); return x.granted; }, request: async () => (x.granted = allow), remove: async () => { x.granted = false; return true; }};
-    const toPage = async (_, m) => { if (!heard.fromPanel) throw new Error('いない'); heard.fromPanel(m); };
-    const tabs = {create: async o => { opened.push(o.url); }, query: async () => [{id: 7}], sendMessage: toPage, update: async () => {}};
-    const getURL = p => `chrome-extension://ext/${p}`;
-    vm.runInNewContext(read('background.js'), {URL, Object, chrome: {runtime: {id: 'ext', getURL, onMessage: {addListener: f => { heard.background = f; }}}, action: {onClicked: {addListener: f => { x.icon = f; }}}, storage, permissions, tabs, cookies: {get: async q => { asked.push(q); return cookie ? {value: cookie} : null; }}}});
-    const page = {documentElement: {dataset: {}}}, w = {};
-    w.top = w; w.window = w;
-    const calls = [];
-    const env = {window: w, document: page, location: {origin: at}, addEventListener: (_, f) => { heard.page = f; }, postMessage: (d, to) => inbox.push({d, to}), JSON,
-        chrome: {runtime: {onMessage: {addListener: f => { heard.fromPanel = f; }}, sendMessage: m => new Promise((ok, ng) => { if (!heard.background(m, {id: 'ext', frameId: 0, url: `${at}/projects/1`, tab: {id: 7}}, ok)) ng(new Error('断られた')); })}},
-        fetch: (u, o) => { calls.push(u); return fetch(u, {...o, headers: {...o.headers, origin: at, ...(site.jar.cookie ? {cookie: site.jar.cookie} : {})}}).then(r => { const c = r.headers.getSetCookie()[0]; if (c) site.jar.cookie = /Max-Age=0/.test(c) ? '' : c.split(';')[0]; return r; }); }};
-    x.start = () => vm.runInNewContext(read('content.js'), env);
-    x.start();
-    /** 確認画面を開く */
-    x.panel = async (search = '') => {
-        const doc = new Window().document;
-        doc.write(read('panel.html').replace(/<(script|link)[^>]*>(<\/script>)?/g, ''));
-        const on = {}, win = {close: () => { x.closed++; }};
-        vm.runInNewContext(read('panel.js'), {document: doc, window: win, location: {search}, URLSearchParams, addEventListener: (k, f) => { on[k] = f; }, chrome: {i18n: {getMessage: k => words[k]?.message ?? assert.fail(`文言がない: ${k}`), getUILanguage: () => 'ja'}, storage, permissions, tabs}});
-        await settle();
-        const $ = id => doc.getElementById(id);
-        return {$, press: async id => { $(id).click(); await settle(); }, leave: () => on.pagehide(), text: () => doc.body.textContent};
-    };
-    x.until = async f => { for (let i = 0; i < 300; i++) { if (f()) return; await new Promise(r => setTimeout(r, 10)); } assert.fail(`待っても成り立たない: ${f}`); };
-    x.connect = async (o = {}, data = {}) => { await heard.page?.({source: w, origin: at, data: {source: 'tonewarp-page', type: 'connect', id: '1', ...data}, ...o}); };
-    return Object.assign(x, {page, calls, background: heard.background});
-};
-const settle = () => new Promise(r => setTimeout(r, 20));
-
-test('同意していて Scratch にログインしていれば、名前だけがページに返る', async () => {
-    const x = load({cookie: ACCOUNT.session});
-    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '1');
-    await x.connect();
-    assert.equal(x.inbox[0].d.user.name, ACCOUNT.username); assert.equal(x.inbox[0].to, site.base);
-    assert.ok(!JSON.stringify(x.inbox).includes('demoSessionValue'));
-    assert.deepEqual({...x.asked[0]}, {url: 'https://scratch.mit.edu/', name: 'scratchsessionsid'});
-    assert.equal((await site.call('GET', '/me')).data.user.name, ACCOUNT.username);
+test('ログイン: 名前と番号だけがページに返り、ログイン情報は拡張機能の外に出ない', async () => {
+    const x = load();
+    assert.equal(x.page.documentElement.dataset.tonewarpConnect, '2');
+    assert.deepEqual((await x.call('me')).data, {id: ACCOUNT.id, name: as});
+    await x.call('comment', {as, kind: 'project', id: 1001, content: 'こんにちは'});
+    await x.call('feed'); await x.call('mine', {project: 1001});
+    const out = JSON.stringify(x.inbox);
+    for (const secret of ['demoSession', ACCOUNT.token, 'csrfValue1']) assert.ok(!out.includes(secret), secret);
+    assert.ok(x.inbox.every(m => m.to === site.base));
+    assert.ok(!x.readCookies.includes('scratchsessionsid'), 'ログインの Cookie は読まない。ブラウザーが付ける');
+    assert.ok(x.sent.every(r => ACCESS.includes(`${new URL(r.url).origin}/*`)));
 });
-test('ログインしていない / 期限切れ', async () => {
-    const a = load({cookie: null}); await a.connect(); assert.equal(a.inbox[0].d.code, 'signedout');
-    const b = load({cookie: '".expired_session_0123456789:abc:def"'}); await b.connect(); assert.equal(b.inbox[0].d.code, 'signedout'); assert.ok(!b.inbox[0].d.user);
+test('コメント: 公式の画面と同じ形で Scratch に直接送る。返信先も付く', async () => {
+    const x = load();
+    const {data} = await x.call('comment', {as, kind: 'project', id: 1001, content: ' 楽しかった <b>です</b> ', parent: null, to: null});
+    assert.equal(data.author.username, as); assert.equal(data.content, '楽しかった &lt;b&gt;です&lt;/b&gt;');
+    const [c] = writes();
+    assert.deepEqual([c.method, c.path, JSON.parse(c.body)], ['POST', '/proxy/comments/project/1001', {content: '楽しかった <b>です</b>', parent_id: '', commentee_id: ''}]);
+    assert.deepEqual([c.headers['x-token'], c.headers['x-csrftoken'], c.headers.referer, c.headers.origin], [ACCOUNT.token, 'csrfValue1', 'https://scratch.mit.edu/', 'chrome-extension://ext']);
+    await x.call('comment', {as, kind: 'studio', id: 501, content: '返信です', parent: 60001, to: 9001});
+    assert.deepEqual([writes()[1].path, JSON.parse(writes()[1].body)], ['/proxy/comments/studio/501', {content: '返信です', parent_id: 60001, commentee_id: 9001}]);
 });
-test('同意するまでは Cookie を読まない。同意すると、待っていたページがそのままログインする', async () => {
-    const x = load({cookie: ACCOUNT.session, agreed: false});
-    await x.connect();
-    assert.deepEqual([x.asked.length, x.calls.length, x.inbox[0].d.waiting, x.opened[0]], [0, 0, true, 'chrome-extension://ext/panel.html?tab=7']);
+test('コメント: 断られた理由 / 空 / 長すぎ', async () => {
+    const x = load(), say = content => x.call('comment', {as, kind: 'project', id: 1001, content});
+    assert.deepEqual((await say('だめな言葉')).error, {code: 'rejected', reason: 'isBad'});
+    const n = writes().length;
+    assert.equal((await say('  ')).error.reason, 'isEmpty'); assert.equal((await say('あ'.repeat(501))).error.reason, 'isTooLong');
+    assert.equal(writes().length, n);
+});
+test('好き・お気に入り・フォロー・フォロー中の新作', async () => {
+    const x = load();
+    assert.equal((await x.call('love', {as, project: 1003, on: true})).data.on, true);
+    assert.equal((await x.call('favorite', {as, project: 1003, on: true})).data.on, true);
+    assert.deepEqual((await x.call('mine', {project: 1003})).data, {love: true, fave: true});
+    assert.equal((await x.call('love', {as, project: 1003, on: false})).data.on, false);
+    assert.deepEqual((await x.call('mine', {project: 1003})).data, {love: false, fave: true});
+    assert.deepEqual((await x.call('following')).data, ['pixelmugi', 'nori-lab']);
+    assert.equal((await x.call('follow', {as, name: 'yukidoke', on: true})).data.on, true);
+    assert.ok((await x.call('following')).data.includes('yukidoke'));
+    assert.equal((await x.call('follow', {as, name: 'yukidoke', on: false})).data.on, false);
+    assert.equal(await code(x.call('follow', {as, name: as, on: true})), 'self');
+    assert.ok((await x.call('feed')).data.length > 0);
+});
+test('合札 (scratchcsrftoken) が無ければ、作ってもらってから送る', async () => {
+    const x = load({cookies: {scratchsessionsid: ACCOUNT.session}});
+    assert.equal((await x.call('love', {as, project: 1004, on: true})).data.on, true);
+    assert.equal(writes()[0].headers['x-csrftoken'], 'freshCsrf1');
+});
+test('利用者が押していなければ送らない。読むだけなら動く', async () => {
+    const x = load(); x.active = false;
+    assert.equal(await code(x.call('comment', {as, kind: 'project', id: 1001, content: 'x'})), 'gesture');
+    assert.equal(await code(x.call('love', {as, project: 1001, on: true})), 'gesture');
+    assert.equal(writes().length, 0); assert.ok((await x.call('me')).data);
+});
+test('決めた操作と値だけ。URL や知らない名前は通らない', async () => {
+    const x = load();
+    for (const [action, args] of [['fetch', {url: 'https://scratch.mit.edu/'}], ['toString', {}], ['constructor', {}], ['mine', {project: '1001/../x'}], ['mine', {project: 1.5}], ['love', {as, project: -1, on: true}], ['love', {as, project: 1, on: 'yes'}],
+        ['follow', {as, name: 'a/b', on: true}], ['comment', {as, kind: 'user', id: 1, content: 'x'}], ['comment', {as, kind: 'project', id: 1, content: {}}], ['comment', {as, kind: 'project', id: 1, content: 'x', parent: '1'}], ['mine', null]]) assert.equal(await code(x.call(action, args)), 'input', `${action} ${JSON.stringify(args)}`);
+    assert.equal(site.mock.state.calls.length, 0);
+});
+test('画面と違うアカウントに変わっていたら、送らない', async () => {
+    const x = load();
+    assert.equal(await code(x.call('love', {as: 'someone_else', project: 1001, on: true})), 'changed');
+    assert.equal(await code(x.call('love', {project: 1001, on: true})), 'changed');
+    assert.equal(writes().length, 0);
+});
+test('送りすぎは止める', async () => {
+    const x = load(), codes = [];
+    for (let i = 0; i < 22; i++) codes.push(await code(x.call('love', {as, project: 1001 + i, on: true})));
+    assert.deepEqual([codes.filter(c => !c).length, codes[20], writes().length], [20, 'limit', 20]);
+    x.short.sent = Array.from({length: 20}, () => ({action: 'comment', at: Date.now() - 12e4}));
+    assert.equal(await code(x.call('comment', {as, kind: 'project', id: 1001, content: 'x'})), 'limit');
+    assert.equal(await code(x.call('love', {as, project: 1001, on: true})), undefined);
+});
+test('Scratch の不調: 送り直さない。届いたか分からないときは、そう伝える', async () => {
+    const x = load(), say = () => x.call('comment', {as, kind: 'project', id: 1001, content: 'x'});
+    for (const [status, want] of [[500, 'upstream'], [429, 'busy'], [403, 'denied']]) {
+        site.mock.state.fail.push({path: '/proxy/comments', status, times: 1}); const n = writes().length;
+        assert.equal(await code(say()), want); assert.equal(writes().length, n + 1);
+    }
+    x.offline = true; assert.equal(await code(x.call('me')), 'offline');
+});
+test('Scratch にログインしていない', async () => {
+    assert.equal(await code(load({cookies: {}}).call('me')), 'signedout');
+    assert.equal(await code(load({cookies: {scratchsessionsid: '".expired:abc:def"'}}).call('me')), 'signedout');
+});
+test('同意するまでは Scratch に何も聞かない。同意すると、待っていたページがそのままログインする', async () => {
+    const x = load({agreed: false});
+    assert.equal((await x.call('me')).waiting, true);
+    assert.deepEqual([x.sent.length, x.readCookies.length, x.opened[0]], [0, 0, 'chrome-extension://ext/panel.html?tab=7']);
     const p = await x.panel('?tab=7');
     assert.deepEqual([p.$('ask').hidden, p.$('on').hidden], [false, true]);
-    for (const s of [new URL(site.base).host, 'scratchsessionsid', '14日', '使い道', '売りません']) assert.ok(p.text().includes(s), s);
-    assert.equal(x.asked.length, 0);
+    for (const s of [new URL(site.base).host, 'scratchcsrftoken', 'api.scratch.mit.edu', '使い道', '売りません', 'サーバーに渡すことはありません']) assert.ok(p.text().includes(s), s);
+    assert.equal(x.sent.length, 0);
     await p.press('agree');
     await x.until(() => x.inbox.length > 1);
-    assert.equal(x.inbox[1].d.user.name, ACCOUNT.username); assert.equal(x.inbox[1].d.id, '1'); assert.equal(x.closed, 1);
+    assert.equal(x.inbox[1].d.data.name, as); assert.equal(x.inbox[1].d.id, x.inbox[0].d.id); assert.equal(x.closed, 1);
 });
-test('断る・許可しない・答えずに閉じる: 何も渡さない', async () => {
-    for (const [allow, act] of [[true, p => p.press('decline')], [true, p => p.leave()], [false, async p => { await p.press('agree'); assert.ok(p.$('status').textContent.includes('何も渡していません')); p.leave(); }]]) {
-        const x = load({cookie: ACCOUNT.session, agreed: false, allow});
-        await x.connect(); await act(await x.panel('?tab=7')); await settle();
-        assert.equal(x.inbox.at(-1).d.code, 'declined'); assert.deepEqual([x.asked.length, x.calls.length, x.stored.agreed], [0, 0, undefined]);
+test('断る・許可しない・答えずに閉じる: 何も読まない', async () => {
+    for (const [allow, act] of [[true, p => p.press('decline')], [true, p => p.leave()], [false, async p => { await p.press('agree'); assert.ok(p.$('status').textContent.includes('何も読み取っていません')); p.leave(); }]]) {
+        const x = load({agreed: false, allow});
+        await x.call('me'); await act(await x.panel('?tab=7')); await settle();
+        assert.equal(x.inbox.at(-1).d.error.code, 'declined'); assert.deepEqual([x.sent.length, x.stored.agreed], [0, undefined]);
     }
 });
-test('自動の接続では確認画面を開かない。渡す相手や使い道が変わったら、聞き直す', async () => {
-    const x = load({cookie: ACCOUNT.session, stored: {agreed: '1 https://old.example'}, granted: true});
-    await x.connect({}, {quiet: true}); assert.deepEqual([x.inbox[0].d.code, x.opened.length, x.asked.length], ['consent', 0, 0]);
-    await x.connect(); assert.deepEqual([x.opened.length, x.asked.length], [1, 0]);
-    // ブラウザーの設定で許可だけを外したとき
-    const y = load({cookie: ACCOUNT.session, granted: false}); await y.connect(); assert.deepEqual([y.opened.length, y.asked.length], [1, 0]);
+test('自動の接続や、押していないとき、ログイン以外では確認画面を開かない', async () => {
+    const x = load({agreed: false});
+    assert.equal(await code(x.call('me', {}, {quiet: true})), 'consent');
+    assert.equal(await code(x.call('love', {as, project: 1, on: true})), 'consent'); assert.equal(await code(x.call('feed')), 'consent');
+    x.active = false; assert.equal(await code(x.call('me')), 'consent');
+    assert.deepEqual([x.opened.length, x.sent.length], [0, 0]);
 });
-test('接続をやめると、同意と許可が消え、tonewarp からもログアウトする', async () => {
-    const x = load({cookie: ACCOUNT.session});
-    await x.connect(); assert.ok((await site.call('GET', '/me')).data.user);
+test('前の版 (ログインをサーバーに渡す内容) への同意や、別のサイトへの同意は使わない', async () => {
+    for (const agreed of [`1 ${site.base}`, '2 https://old.example']) {
+        const x = load({stored: {agreed}, granted: true});
+        assert.equal((await x.call('me')).waiting, true); assert.equal(x.sent.length, 0);
+    }
+    // ブラウザーの設定で許可だけを外したとき
+    const y = load({granted: false}); assert.equal((await y.call('me')).waiting, true); assert.equal(y.sent.length, 0);
+});
+test('接続をやめると、同意と許可が消え、ページに知らせ、もう送れない', async () => {
+    const x = load();
+    assert.ok((await x.call('me')).data);
     x.icon(); assert.equal(x.opened[0], 'chrome-extension://ext/panel.html');
     const p = await x.panel(); assert.equal(p.$('on').hidden, false);
-    await p.press('stop'); await x.until(() => x.inbox.at(-1).d.cleared);
-    assert.deepEqual([x.granted, {...x.stored}, p.$('ask').hidden], [false, {}, false]);
-    assert.equal((await site.call('GET', '/me')).data.user, null);
-    await x.connect(); assert.equal(x.inbox.at(-1).d.waiting, true);
+    await p.press('stop');
+    assert.equal(x.inbox.at(-1).d.ended, true); assert.deepEqual([x.granted, {...x.stored}, p.$('ask').hidden], [false, {}, false]);
+    const n = x.sent.length; assert.equal(await code(x.call('love', {as, project: 1001, on: true})), 'consent'); assert.equal(x.sent.length, n);
 });
-test('tonewarp を開いていないときにやめても、次に開いたときにログアウトする', async () => {
-    await load({cookie: ACCOUNT.session}).connect(); assert.ok((await site.call('GET', '/me')).data.user);
-    const x = load({cookie: ACCOUNT.session, agreed: false, stored: {clear: true}});
-    await x.until(() => x.inbox.at(-1)?.d.cleared);
-    assert.equal(x.stored.clear, undefined); assert.equal((await site.call('GET', '/me')).data.user, null);
-});
-test('決めた相手以外には渡さない', async () => {
-    const other = load({cookie: ACCOUNT.session, at: 'http://localhost:1'});
-    await other.connect(); assert.deepEqual([other.inbox.length, other.asked.length, other.page.documentElement.dataset.tonewarpConnect], [0, 0, undefined]);
-    const x = load({cookie: ACCOUNT.session}), good = {id: 'ext', frameId: 0, url: site.base, tab: {id: 7}};
-    for (const s of [{id: 'other'}, {url: 'https://evil.example/'}, {frameId: 3}, {tab: undefined}]) assert.equal(x.background({type: 'read'}, {...good, ...s}, () => assert.fail()), false);
-    assert.equal(x.background({type: 'toString'}, good, () => assert.fail()), false);
-    await x.connect({origin: 'https://evil.example'}); assert.equal(x.asked.length, 0);
+test('決めたサイト以外からの頼みは受けない', async () => {
+    const other = load({at: 'http://localhost:1'});
+    assert.equal(await other.call('me'), undefined); assert.deepEqual([other.inbox.length, other.sent.length, other.page.documentElement.dataset.tonewarpConnect], [0, 0, undefined]);
+    const x = load();
+    for (const s of [{id: 'other'}, {url: 'https://evil.example/'}, {frameId: 3}, {tab: undefined}]) assert.equal(x.background({type: 'call', action: 'me'}, {...x.sender, ...s}, () => assert.fail()), false);
+    assert.equal(x.background({type: 'read'}, x.sender, () => assert.fail()), false);
+    assert.equal(await x.call('me', {}, {event: {origin: 'https://evil.example'}}), undefined); assert.equal(x.sent.length, 0);
 });
 test('組み立て: 権限は最小限。http の公開サイトは断る', () => {
     const m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json')));
-    assert.deepEqual([m.permissions, m.host_permissions, m.optional_host_permissions, m.incognito], [['cookies', 'storage'], undefined, [SCRATCH], 'not_allowed']);
+    assert.deepEqual([m.permissions, m.host_permissions, m.optional_host_permissions, m.incognito], [['cookies', 'declarativeNetRequestWithHostAccess', 'storage'], undefined, ACCESS, 'not_allowed']);
     assert.deepEqual(m.content_scripts[0].matches, ['http://localhost/*']);
     assert.throws(() => build('http://example.com', path.join(dir, 'no')));
 });
@@ -129,7 +171,7 @@ test('ストアの条件: 文言の長さ・アイコンの大きさ・同意し
     for (const m of [ja, en]) { assert.ok(m.name.message.length <= 75); assert.ok(m.description.message.replace(new URL(site.base).host, 'tonewarp.kobajin.com').length <= 132); }
     for (const [, k] of read('panel.html').toString().matchAll(/data-t="(\w+)"/g)) assert.ok(ja[k], k);
     for (const n of [16, 32, 48, 128]) assert.deepEqual([read(`icons/${n}.png`).readUInt32BE(16), read(`icons/${n}.png`).readUInt32BE(20)], [n, n]);
-    assert.ok(read('panel.js').includes(`TERMS = '1 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `1 ${ORIGIN}`'));
+    assert.ok(read('panel.js').includes(`TERMS = '2 ${site.base}'`)); assert.ok(read('background.js').includes('TERMS = `2 ${ORIGIN}`'));
     for (const f of FILES) if (!f.endsWith('.png')) assert.ok(!/__(ORIGIN|HOST|MATCH)__/.test(read(f)), f);
 });
 test('提出用の ZIP: 一番上に manifest があり、元のファイルと同じ中身が入る', () => {
@@ -146,5 +188,5 @@ test('提出用の ZIP: 一番上に manifest があり、元のファイルと�
 });
 test('プライバシーポリシーは、JavaScript なしで読める', async () => {
     const res = await fetch(`${site.base}/privacy`), text = await res.text();
-    assert.equal(res.status, 200); assert.ok(text.includes('scratchsessionsid') && text.includes('Limited Use requirements') && !text.includes('<script'));
+    assert.equal(res.status, 200); assert.ok(text.includes('scratchcsrftoken') && text.includes('Limited Use requirements') && !text.includes('<script'));
 });

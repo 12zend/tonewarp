@@ -94,3 +94,15 @@ test('SW: 素材は1度だけ取る。画面は新しいものを優先し、だ
     w.state.answer = () => { throw new TypeError('offline'); };
     assert.equal(await (await w.ask('/js/main.js')).text(), 'new'); assert.equal(await (await w.ask('/projects/9', {mode: 'navigate'})).text(), 'new');
 });
+test('デモのアカウント: 拡張機能の代わりに同じ形で答え、どこにも送らない', async () => {
+    const {answer} = await import('../public/js/demo-account.js'), {makeShapes} = await import('../public/js/shape.js');
+    const shape = makeShapes({hosts: {images: 'http://x'}}), real = globalThis.fetch, seen = [];
+    globalThis.fetch = async (u, o) => { seen.push(o?.method || 'GET'); return new Response(JSON.stringify({items: [{id: 1, title: 'あ', author: {id: 2, name: 'nori-lab'}, tags: ['pen'], views: 3, loves: 1, shared: null}, {id: 2, title: 'い', author: {id: 3, name: 'other'}, tags: []}]})); };
+    try {
+        assert.equal((await answer('me', {})).name, 'demo_user');
+        const [c, ...none] = shape.cards(await answer('feed', {})); assert.deepEqual([c.author.name, c.tags, none.length], ['nori-lab', ['pen'], 0]);
+        await answer('love', {project: 5, on: true}); assert.deepEqual(await answer('mine', {project: 5}), {love: true, fave: false});
+        assert.equal(shape.comment(await answer('comment', {content: '<b>', parent: null})).html, '&lt;b&gt;');
+        assert.ok(seen.every(m => m === 'GET'));
+    } finally { globalThis.fetch = real; }
+});

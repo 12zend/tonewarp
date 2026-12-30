@@ -1,4 +1,4 @@
-// Scratch への通信。ここを通らずに Scratch を呼ばないこと
+// サーバーから Scratch への通信。公開情報を読むだけ。ここを通らずに Scratch を呼ばないこと
 import {HttpError} from './errors.js';
 import {Gate} from './limits.js';
 
@@ -11,14 +11,6 @@ const MAX_BODY = 8e6;
 
 const busy = ms => new HttpError(503, 'busy', 'Scratch が混み合っています。少し待ってからもう一度お試しください。', {retryAfter: Math.ceil(ms / 1000)});
 const down = () => new HttpError(502, 'upstream', 'Scratch につながりませんでした。時間をおいてもう一度お試しください。');
-
-/** Scratch に自分のアカウントとして頼むときのヘッダー。scratchattach の Session と同じ組み立て */
-export const credentials = s => ({
-    'x-token': s.token,
-    'x-csrftoken': 'a',
-    'x-requested-with': 'XMLHttpRequest',
-    cookie: `scratchcsrftoken=a; scratchlanguage=en; scratchsessionsid=${s.id}`
-});
 
 export class Upstream {
     /** @param {{hosts: Record<string, string>, userAgent: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number, until?: object, shared?: object | null, later?: (p: Promise<any>) => void}} opt */
@@ -39,21 +31,12 @@ export class Upstream {
     /**
      * @param {string} host config.hosts の名前
      * @param {string} path / で始まるもの。値の検査は呼ぶ側で済ませておく
-     * @param {{method?: string, session?: object, json?: any, headers?: object}} [opt]
      * @returns {Promise<{status: number, headers: Headers, body: any}>} 4xx もそのまま返す (429 を除く)
      */
-    async call (host, path, {method = 'GET', session, json, headers = {}} = {}) {
+    async call (host, path) {
         const base = this.hosts[host], url = new URL(path, base);
         if (!base || url.origin !== base) throw new Error(`許していない宛先: ${host} ${path}`);
-        const init = {
-            method,
-            headers: {'user-agent': this.userAgent, accept: 'application/json', referer: `${this.hosts.site}/`, ...(session ? credentials(session) : {}), ...(json === undefined ? {} : {'content-type': 'application/json'}), ...headers},
-            // Cookie を付けたまま別の場所へ飛ばされないようにする
-            redirect: 'manual',
-            ...(json === undefined ? {} : {body: JSON.stringify(json)})
-        };
-        // 書き込みは、届いたか分からないまま送り直すと二重になるので、やり直さない
-        const tries = method === 'GET' ? 3 : 1;
+        const init = {headers: {'user-agent': this.userAgent, accept: 'application/json', referer: `${this.hosts.site}/`}, redirect: 'manual'}, tries = 3;
         // fetch は、何かの持ち物として呼ぶと Cloudflare では動かない
         const {fetch: send} = this;
         await this.cooling(host);
@@ -86,8 +69,8 @@ export class Upstream {
         }
     }
     /** 読むだけ。無ければ 404 */
-    async get (host, path, opt) {
-        const {status, body} = await this.call(host, path, opt);
+    async get (host, path) {
+        const {status, body} = await this.call(host, path);
         if (status === 404) throw new HttpError(404, 'missing', '見つかりませんでした。非公開か、削除されたのかもしれません。');
         if (status === 401 || status === 403) throw new HttpError(403, 'denied', 'Scratch がこの内容を見せてくれませんでした。');
         if (status >= 400 || body === null) throw down();

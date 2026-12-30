@@ -7,7 +7,7 @@ const DIR = path.join(import.meta.dirname, '../extension');
 /** 入れるファイルは、ここに書いたものだけ */
 export const FILES = ['manifest.json', 'background.js', 'content.js', 'panel.html', 'panel.css', 'panel.js', '_locales/ja/messages.json', '_locales/en/messages.json', 'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png'];
 
-/** @param {string} site 渡す相手。ここ以外には決して渡さない */
+/** @param {string} site 操作を頼めるサイト。ここ以外からの頼みは受けない */
 export const build = (site, out) => {
     const u = new URL(site), local = ['localhost', '127.0.0.1'].includes(u.hostname);
     if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) throw new Error('https の URL (手元で試すときは http://localhost) を渡してください');

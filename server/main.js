@@ -46,6 +46,5 @@ export const createServer = (config, opt = {}) => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const config = readConfig(process.env);
-    if (config.temporary) console.warn('SESSION_SECRET が無いので、再起動するとログインが切れます。');
     createServer(config).listen(config.port, config.host, () => console.log(`tonewarp: ${config.origin || `http://${config.host === '127.0.0.1' ? 'localhost' : config.host}:${config.port}`}`));
 }

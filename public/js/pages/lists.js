@@ -1,6 +1,6 @@
 // さがす・検索・利用者・スタジオ
-import {account, withAccount} from '../account.js';
-import {del, get, post} from '../api.js';
+import {account, scratch, withAccount} from '../account.js';
+import {get} from '../api.js';
 import {card, face, pager, section, thumb} from '../cards.js';
 import {comments} from '../comments.js';
 import {ago, count, failed, h, notice, toast} from '../dom.js';
@@ -43,12 +43,12 @@ export const user = ({params: [name]}) => {
     const state = async u => {
         follow.hidden = u?.name.toLowerCase() === name.toLowerCase(); on = false; draw();
         if (!u || follow.hidden) return;
-        const {names} = await get('/me/following').catch(() => ({names: []}));
+        const names = await scratch.following().catch(() => []);
         if (!gone && account.user === u) { on = names.some(n => n.toLowerCase() === name.toLowerCase()); draw(); }
     };
     follow.addEventListener('click', () => withAccount(`${name} をフォローするにはログインが必要です。`, async () => {
         follow.disabled = true;
-        try { ({on} = await (on ? del : post)(`/users/${name}/follow`)); draw(); } catch (e) { toast(e.message); } finally { follow.disabled = false; }
+        try { on = await scratch.follow(name, !on); draw(); } catch (e) { toast(e.message); } finally { follow.disabled = false; }
     }));
     get(`/users/${name}`).then(u => {
         if (gone) return;

@@ -10,9 +10,7 @@
 export const createCacheMemory = () => ({
     /** @type {Map<string, {value: any, at: number, size: number}>} 最後に使った順 */
     map: new Map(),
-    size: 0,
-    /** forget() のたびに進む。取り直し中に消されたものを書き戻さないため */
-    age: 0
+    size: 0
 });
 
 export class Cache {
@@ -51,11 +49,11 @@ export class Cache {
     load (key, load, keep = 0) {
         let p = this.loading.get(key);
         if (p) return p;
-        const {age} = this.memory;
         p = (async () => load())().then(value => {
-            if (age === this.memory.age) { this.put(key, value); if (keep) this.later(this.shared.put(key, value, this.now(), keep)); }
+            this.put(key, value);
+            if (keep) this.later(this.shared.put(key, value, this.now(), keep));
             return value;
-        }).finally(() => { if (this.loading.get(key) === p) this.loading.delete(key); });
+        }).finally(() => { this.loading.delete(key); });
         this.loading.set(key, p);
         return p;
     }
@@ -67,14 +65,5 @@ export class Cache {
         this.memory.size += size;
         for (const k of this.map.keys()) { if (this.size <= this.max) break; this.lose(k); }
     }
-    /** 手元からだけ消す */
     lose (key) { const e = this.map.get(key); if (e) { this.memory.size -= e.size; this.map.delete(key); } }
-    /** 分け合っている場所からも消す */
-    drop (key) { this.memory.age++; this.loading.delete(key); this.lose(key); if (this.shared) this.later(this.shared.delete(key)); }
-    /** prefix で始まるものを忘れる。分け合うもの (share) には使えない */
-    forget (prefix) {
-        this.memory.age++;
-        for (const k of [...this.map.keys()]) if (k.startsWith(prefix)) this.lose(k);
-        for (const k of [...this.loading.keys()]) if (k.startsWith(prefix)) this.loading.delete(k);
-    }
 }

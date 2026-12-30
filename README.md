@@ -19,20 +19,25 @@ npm start        # 本物の Scratch につなぐ
 
 ## Scratch のログインを使う
 
-ブラウザーは、scratch.mit.edu のログイン状態を別のサイトのページに見せません。そのため、ログインを受け渡す小さな拡張機能を用意しています。
+ブラウザーは、scratch.mit.edu のログインを別のサイトのページに使わせません。そのため、操作を代わりに送る小さな拡張機能を用意しています。
 
 ```sh
 npm run build:extension                                # 手元 (http://localhost:8787) 用
 npm run build:extension -- https://tonewarp.example    # 公開した場所用
 ```
 
-できた `extension/dist` を、Chrome か Edge の `chrome://extensions` →「デベロッパー モード」→「パッケージ化されていない拡張機能を読み込む」で選びます。画面の「ログイン」を押すと、初めてのときは拡張機能が、渡すものと使い道を示して同意を求めます。1度ログインすると、次からは自動でログインします。やめるときは、拡張機能のアイコンから「接続をやめる」を選びます。
+できた `extension/dist` を、Chrome か Edge の `chrome://extensions` →「デベロッパー モード」→「パッケージ化されていない拡張機能を読み込む」で選びます。画面の「ログイン」を押すと、初めてのときは拡張機能が、使うものと使い道を示して同意を求めます。1度ログインすると、次からは自動でログインします。やめるときは、拡張機能のアイコンから「接続をやめる」を選びます。
+
+コメント・好き・お気に入り・フォローは、拡張機能がこのブラウザーから Scratch に直接送ります。**ログイン情報はサーバーに渡りません。** サーバーにはアカウントの口がなく、公開情報を読む通信しか受け付けません。
+
+- 拡張機能ができる操作は、`extension/background.js` の `READS` と `WRITES` にあるものだけです。値を検査し、URL は拡張機能の中で組み立てます
+- 頼めるのは、組み立てたときに決めた1つの場所だけです。ページに返すのは、名前と結果だけです
+- 送る操作は、利用者がそのページを押したときだけ受け付けます。1分に20回、コメントは10分に20回で止めます
+- 扱う情報の全体は `public/privacy.html` にあります
+
+拡張機能 0.2.0 までの版は、ログイン情報をサーバーに渡す作りだったので、もう動きません。新しい版に入れ替えてください。
 
 Chrome ウェブストアに出すための ZIP は `npm run package:extension` で作れます。手順は [extension/store](extension/store/README.md) にあります。
-
-- 拡張機能は、組み立てたときに決めた1つの場所にしかログイン情報を渡しません。ページのスクリプトにも見せません
-- サーバーは、受け取ったログイン情報が誰のものかを Scratch に確かめ、暗号化して HttpOnly の Cookie に入れます。サーバーには残しません。扱う情報の全体は `public/privacy.html` にあります
-- `PASSWORD_LOGIN=1` にすると、ユーザー名とパスワードでのログインも使えます。利用者のパスワードがサーバーを通るので、既定では切ってあります
 
 ## Cloudflare Pages で公開する
 
@@ -44,13 +49,9 @@ Cloudflare のダッシュボードで Pages のプロジェクトを作り、�
 | ビルドコマンド | `exit 0` |
 | ビルド出力ディレクトリ | `public` |
 | ルートディレクトリ | 空欄 (リポジトリの一番上) |
-| 環境変数 `SESSION_SECRET` | 32文字以上のランダムな文字列。「暗号化」を選ぶ |
+| 環境変数 | なし |
 
-`SESSION_SECRET` は次のコマンドで作れます。プレビューも使うなら、本番とプレビューの両方に入れます。変えると全員がログアウトになります。`PUBLIC_ORIGIN` は要りません (届いた URL から決まります)。
-
-```sh
-node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-```
+前の版で入れた `SESSION_SECRET` は、もう使いません。消してかまいません。
 
 1. デプロイできたら、`https://＜プロジェクト名＞.pages.dev/check` を開きます。サーバーとブラウザーから Scratch に届くかを、読むだけで確かめます。NG と 403 が出たら、Scratch が Cloudflare からの通信を断っています
 2. 拡張機能を、公開した URL 用に作り直して読み込みます
@@ -59,19 +60,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
    npm run build:extension -- https://＜プロジェクト名＞.pages.dev
    ```
 
-3. 環境変数を後から変えたときは、もう一度デプロイすると反映されます
 
-画面のファイルは Pages がそのまま配り、`/api/` だけを `functions/` の Pages Functions が受けます。無料プランの Functions は1日10万回までです。手元で同じ形を試すには `npx wrangler pages dev public` を使います (`SESSION_SECRET` は `.dev.vars` に書く)。
+画面のファイルは Pages がそのまま配り、`/api/` だけを `functions/` の Pages Functions が受けます。無料プランの Functions は1日10万回までです。手元で同じ形を試すには `npx wrangler pages dev public` を使います。
 
 Node のサーバーと比べて弱くなること:
 
-- **回数の制限**: 実行環境ごとに数えるので、続けて送る人やログインの総当たりを止める力が弱くなります。独自ドメインなら、Cloudflare の WAF のレート制限を足せます。`PASSWORD_LOGIN` は切ったままをすすめます
+- **回数の制限**: 実行環境ごとに数えるので、続けて読む人を止める力が弱くなります。独自ドメインなら、Cloudflare の WAF のレート制限を足せます
 - **キャッシュ**: 公開情報だけを、同じ拠点の中で分け合います。Node より Scratch に聞く回数が増えます
-- **フォローの状態**: 変えた直後に読み込み直すと、1分ほど前の状態が見えることがあります。コメントの一覧は15秒ほどです
 
 ## 自分のサーバーで公開する
 
-- `PUBLIC_ORIGIN` (https) と `SESSION_SECRET` を必ず設定する
+- `PUBLIC_ORIGIN` (https) を設定する
 - 中継サーバー (nginx など) の後ろに置くなら `TRUST_PROXY=1`。直接公開するなら設定しない
 - 起動したら `/check` で Scratch に届くかを確かめる
 
@@ -81,14 +80,14 @@ Node のサーバーと比べて弱くなること:
 
 | 場所 | 役目 |
 | --- | --- |
-| `server/` | Scratch API の中継。決めた宛先と操作だけを通し、応答を覚え、送りすぎを防ぐ。npm の依存なし。`main.js` と `static.js` 以外は Cloudflare でも動く |
+| `server/` | Scratch の公開情報の中継。決めた宛先の読み取りだけを通し、応答を覚え、聞きすぎを防ぐ。npm の依存なし。`main.js` と `static.js` 以外は Cloudflare でも動く |
 | `functions/` | Cloudflare Pages での入口 |
 | `public/js/` | 画面。組み立てのいらない ES モジュール |
 | `public/_headers` | Pages が画面のファイルに付けるヘッダー。`npm run headers` で作り直す |
 | `public/js/recommend.js` | おすすめの計算 (通信も画面も触らない) |
 | `public/sw.js` | 公開の API と作品の素材を覚える Service Worker |
 | `public/vendor/ttw/` | 同梱した TurboTurboWarp と、SVG・フォントの部品。`npm run vendor` で取り込み直す |
-| `extension/` | ログインを受け渡す拡張機能 |
+| `extension/` | Scratch のログインで操作を送る拡張機能 |
 | `tools/mock-scratch.mjs` | デモとテストで使う偽の Scratch |
 
 **おすすめ**: 遊んだ時間・好き・お気に入り・選んだジャンルから、タグ・題名の言葉・作者の重みを作ります。伸びている作品、注目作品、好みのタグ、よく見る作者、フォロー中の人から候補を集め、近さ・出来の良さ・新しさで並べ、似たものが続かないように散らします。6つに1つは、好みから遠い良作を混ぜます。計算は端末の中で行い、記録はどこにも送りません。
