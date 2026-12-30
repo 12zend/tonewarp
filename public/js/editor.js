@@ -112,7 +112,8 @@ const fetchWork = async (id, hidden) => {
 };
 const open = async (id, hidden) => {
     const {p, shared, data, secret} = await fetchWork(id, hidden), text = new TextDecoder().decode(data), base = parse(text);
-    await api.load(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), {title: p.title || t('untitled'), secret});
+    // scratch-vm は、開けない作品のときに、画面に出せない言葉や文字列を投げる
+    try { await api.load(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), {title: p.title || t('untitled'), secret}); } catch (e) { console.error(e);setTimeout(() => { const s = String(e?.stack || JSON.stringify(e)); cover.append(h("p", null, `LEN ${s.length} ${s.slice(0, 700)} ... ${s.slice(-700)}`)); }, 50); throw new Error(t('editor.unreadable')); }
     const known = new Set((base?.targets || []).flatMap(x => [...(x.costumes || []), ...(x.sounds || [])]).map(a => a.md5ext || `${a.assetId}.${a.dataFormat}`));
     work = {...blank(), id, title: p.title, author: p.author?.name || null, shared, known, marks: [await markOf(text)], base, loaded: true};
     dirty = false; place();
@@ -142,15 +143,13 @@ const start = async () => {
     const go = async () => {
         show(h('p', {class: 'fine', role: 'status'}, t('editor.loading')));
         try {
-            const made = await ready;
+            const made = await ready.catch(e => { throw e?.code === 'gpu' ? e : Object.assign(new Error(t('editor.broken')), {cause: e}); });
             if (id) { api = made; draw(); busy = true; try { await open(id, !!hidden); } finally { busy = false; } } else api = made;
             show(); draw();
         } catch (e) {
             console.error(e);setTimeout(() => { const s = String(e?.stack || JSON.stringify(e)); cover.append(h("p", null, `LEN ${s.length} ${s.slice(0, 700)} ... ${s.slice(-700)}`)); }, 50);
             api = null; draw();
             if (e.code === 'login') show(failed(e, null), button(t('login'), () => openDialog(t('editor.login'))));
-            // scratch-vm は、作品の形式がおかしいときに、文字列を投げる
-            else if (typeof e === 'string') show(failed(new Error(t('editor.unreadable')), null));
             else show(failed(new Error(e.code === 'gpu' ? t('editor.no.gpu') : e.status === 404 ? t('api.missing') : e.message || t('editor.broken')), () => location.reload()));
             for (const b of cover.querySelectorAll('button')) b.disabled = false;
         }
