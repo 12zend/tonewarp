@@ -1,0 +1,73 @@
+// 作品の中身 (project.json と素材) を集める。Scratch の配信サーバーから直接取り、この端末に覚えておく
+import {get as api} from './api.js';
+import {config} from './config.js';
+import {unzip} from '/vendor/ttw/web/sb3.js';
+
+const BOX = 'tonewarp-projects', KEEP = 24, PARALLEL = 16;
+
+/** ttw では動かせない形式 */
+export class Unsupported extends Error {}
+
+const fetchBytes = async (url, signal, tries = 4) => {
+    for (let i = 1; ; i++) {
+        let error;
+        try {
+            const res = await fetch(url, {signal, credentials: 'omit'});
+            if (res.ok) return new Uint8Array(await res.arrayBuffer());
+            error = Object.assign(new Error(`HTTP ${res.status}`), {status: res.status, final: res.status >= 400 && res.status < 500 && res.status !== 429});
+        } catch (e) { error = e; }
+        if (error.final || error.name === 'AbortError' || i >= tries) throw error;
+        await new Promise(r => setTimeout(r, 400 * 2 ** i * (0.7 + Math.random() * 0.6)));
+    }
+};
+
+const openBox = async () => { try { return await globalThis.caches?.open(BOX); } catch { return null; } };
+/** 作品の本体。更新日時が同じなら、覚えているものを使う */
+const body = async (id, signal) => {
+    const {token, modified} = await api(`/projects/${id}/token`, null, signal);
+    const box = modified ? await openBox() : null, key = `/__project/${id}?at=${encodeURIComponent(modified)}`;
+    const hit = await box?.match(key).catch(() => null);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+    const data = await fetchBytes(`${config.projects}/${id}?token=${encodeURIComponent(token)}`, signal);
+    if (box) {
+        try {
+            const old = (await box.keys()).filter(r => new URL(r.url).pathname === `/__project/${id}`);
+            await Promise.all(old.map(r => box.delete(r)));
+            await box.put(key, new Response(data));
+            const all = await box.keys();
+            await Promise.all(all.slice(0, Math.max(0, all.length - KEEP)).map(r => box.delete(r)));
+        } catch { /* 覚えられなくても動く */ }
+    }
+    return data;
+};
+
+/** 開きそうな作品の本体だけを、先に取っておく */
+export const prefetch = id => { if (!navigator.connection?.saveData && globalThis.caches) body(id).catch(() => {}); };
+
+/**
+ * @param {(done: number, all: number) => void} progress
+ * @returns {Promise<{files: Map<string, Uint8Array>, project: object}>}
+ */
+export const loadProject = async (id, {signal, progress = () => {}} = {}) => {
+    const raw = await body(id, signal);
+    let files;
+    if (raw[0] === 0x50 && raw[1] === 0x4b) {
+        files = await unzip(raw);
+        if (!files.has('project.json')) throw new Unsupported('Scratch 3 より前の形式の作品です。');
+    } else files = new Map([['project.json', raw]]);
+    let project;
+    try { project = JSON.parse(new TextDecoder().decode(files.get('project.json'))); } catch { throw new Unsupported('Scratch 3 より前の形式の作品です。'); }
+    if (!Array.isArray(project?.targets)) throw new Unsupported('Scratch 3 より前の形式の作品です。');
+    const names = [...new Set(project.targets.flatMap(t => [...t.costumes, ...t.sounds]).map(a => a.md5ext || `${a.assetId}.${a.dataFormat}`))].filter(n => /^[\w.-]+$/.test(n) && !files.has(n));
+    let next = 0, done = 0;
+    progress(0, names.length);
+    await Promise.all(Array.from({length: Math.min(PARALLEL, names.length)}, async () => {
+        while (next < names.length) {
+            const name = names[next++];
+            // 素材が消えている作品もある。その素材だけ無しで動かす
+            try { files.set(name, await fetchBytes(`${config.assets}/internalapi/asset/${name}/get/`, signal)); } catch (e) { if (!e.final) throw e; }
+            progress(++done, names.length);
+        }
+    }));
+    return {files, project};
+};

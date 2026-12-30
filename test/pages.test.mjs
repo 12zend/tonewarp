@@ -1,0 +1,152 @@
+// 画面の一通りの流れ。偽の Scratch・本物のサーバー・本物の画面コード・本物の ttw (絵と音を除く) をつなげて動かす
+import assert from 'node:assert/strict';
+import {after, before, test} from 'node:test';
+import {ACCOUNT, MUSIC, OLD} from '../tools/mock-scratch.mjs';
+import {boot} from './helper.mjs';
+import {browse} from './browser.mjs';
+
+let site, b, Player, store, go;
+before(async () => {
+    site = await boot(); b = await browse(site);
+    ({go} = await import('../public/js/main.js'));
+    ({Player} = await import('./fake-player.mjs'));
+    ({store} = await import('../public/js/store.js'));
+});
+after(() => { b.close(); site.close(); });
+
+test('トップ: 記録が無くてもおすすめが出て、ジャンルを選ぶとすぐ変わる', async () => {
+    await b.until(() => b.$$('#foryou .card:not(.is-loading)').length >= 13);
+    const first = b.$$('#foryou h3').map(x => x.textContent);
+    assert.ok(b.$$('#foryou .why').every(x => x.textContent));
+    b.button('ペン').click();
+    await b.until(() => b.$$('#foryou .why').some(x => x.textContent.includes('#pen')));
+    assert.notDeepEqual(b.$$('#foryou h3').map(x => x.textContent), first);
+    await b.until(() => b.$$('h2').some(x => x.textContent === 'Scratch の注目作品'));
+});
+test('検索: 言葉で探す / 続き / URL を入れると作品が開く', async () => {
+    const box = b.$('.search input'), form = b.$('.search');
+    box.value = 'music'; form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => location.pathname === '/search' && b.$$('.card h3').length === 24);
+    assert.equal(document.title, '「music」の検索 - tonewarp');
+    b.button('もっと見る').click();
+    await b.until(() => b.$$('.card h3').length > 24);
+    box.value = 'https://scratch.mit.edu/projects/1002/'; form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => location.pathname === '/projects/1002');
+    history.back();
+    await b.until(() => location.pathname === '/search' && b.$$('.card h3').length > 24);
+});
+test('検索: 見つからないとき', async () => {
+    go('/search?q=zzzz-none');
+    await b.until(() => b.text().includes('見つかりませんでした'));
+    assert.ok(b.text().includes('@zzzz-none さんのページを開く'));
+});
+test('作品: 本物の実行環境で動き、入力が届き、離れると止まる', async () => {
+    go('/projects/1001');
+    const flag = await b.until(() => { const x = b.button('始める'); return x && !x.disabled && x; });
+    const p = Player.last;
+    assert.deepEqual([...p.files.keys()].length, 3, 'project.json と絵2枚');
+    flag.click(); p.step(3);
+    const stage = b.$('.stage');
+    stage.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true}));
+    p.step(5);
+    dispatchEvent(new KeyboardEvent('keyup', {key: 'ArrowRight', code: 'ArrowRight'}));
+    assert.deepEqual(p.log, [['right arrow', true], ['right arrow', false]]);
+    const {readState} = await import('../public/vendor/ttw/web/host.js');
+    assert.equal(readState(p.core)[1].x, 30);
+    assert.equal(store.history()[0].card.id, 1001);
+    assert.ok(b.$('.facts').textContent.includes('使い方') && b.$('.prose a[href^="/explore?tag="]'));
+    await b.until(() => b.$$('.next .card:not(.is-loading)').length > 3);
+    assert.ok(!b.$$('.next a.cover').some(a => a.pathname === '/projects/1001'));
+    go('/');
+    assert.equal(p.gone, true);
+});
+test('作品: 変数の表示', async () => {
+    go('/projects/1002');
+    (await b.until(() => { const x = b.button('始める'); return x && !x.disabled && x; })).click();
+    Player.last.step(10);
+    await b.until(() => b.$('.mon .val')?.textContent === '70');
+});
+test('作品: 古い形式と、一部だけ対応の作品には公式プレイヤーを用意する', async () => {
+    go(`/projects/${OLD}`);
+    (await b.until(() => b.button('公式プレイヤーで開く'))).click();
+    assert.equal(b.$('iframe.official').getAttribute('src'), `${site.fake}/projects/${OLD}/embed`);
+    go(`/projects/${MUSIC}`);
+    await b.until(() => b.$('.stage-extra')?.textContent.includes('音楽'));
+    go('/projects/999999');
+    await b.until(() => b.text().includes('見つかりませんでした'));
+});
+test('コメント: 読む / 絵文字とリンク / 返信を開く', async () => {
+    go('/projects/1005');
+    await b.until(() => b.$$('.comment').length === 3);
+    assert.ok(b.$('.comment-text').textContent.startsWith('最後の面でずっと笑ってました <3'));
+    assert.equal(b.$('.comment-text .emoji').getAttribute('src'), `${site.fake}/images/emoji/cat.png`);
+    assert.ok(b.$('.comment-text a[href="/users/yukidoke"]'));
+    b.button('返信 1 件を見る').click();
+    await b.until(() => b.$('.replies .comment')?.textContent.includes('いま次を作っています'));
+});
+test('コメント: つなぐ → 送る。文字はそのまま文字として出る', async () => {
+    const text = b.$('.composer textarea'), form = b.$('.composer');
+    text.value = '<img src=x onerror=alert(1)> 最高 😀'; text.dispatchEvent(new Event('input'));
+    form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    const dialog = await b.until(() => b.$('dialog'));
+    assert.equal(site.mock.state.calls.filter(c => c.path.startsWith('/proxy/comments')).length, 0, 'つなぐ前には送らない');
+    const [name, pass] = dialog.querySelectorAll('input'), login = dialog.querySelector('form');
+    name.value = ACCOUNT.username; pass.value = 'wrong'; login.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => dialog.querySelector('.form-error').textContent.includes('ログインできませんでした'));
+    pass.value = ACCOUNT.password; login.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => b.$$('.comment').some(c => c.textContent.includes('<img src=x onerror=alert(1)> 最高 😀')));
+    assert.ok(!b.$('.comment-text img[src="x"]')); assert.equal(text.value, '');
+    assert.equal(site.mock.state.calls.filter(c => c.path === '/proxy/comments/project/1005/').length, 1);
+    assert.ok(!b.$('dialog') && b.$('.me summary'));
+});
+test('コメント: 断られたら理由を出し、文は残す / 返信は元のコメントに付く', async () => {
+    const text = b.$('.composer textarea'), form = b.$('.composer');
+    text.value = 'だめな言葉'; text.dispatchEvent(new Event('input')); form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => form.querySelector('.form-error').textContent.includes('言い回し'));
+    assert.equal(text.value, 'だめな言葉');
+    b.$('#comment-60002 .link').click();
+    const reply = b.$('#comment-60002 .composer');
+    reply.querySelector('textarea').value = 'わかります'; reply.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}));
+    await b.until(() => b.$('#comment-60002 .replies')?.textContent.includes('わかります'));
+    const sent = JSON.parse(site.mock.state.calls.findLast(c => c.path === '/proxy/comments/project/1005/').body);
+    assert.deepEqual([sent.parent_id, sent.commentee_id > 9000], [60002, true]);
+});
+test('好き: 付ける・消す・失敗したら戻す', async () => {
+    const love = b.$('.m-love'), n = () => love.getAttribute('aria-pressed');
+    love.click(); await b.until(() => site.mock.state.loves.has(1005) && n() === 'true');
+    assert.equal(store.records().find(r => r.card.id === 1005).love, 1);
+    await new Promise(r => setTimeout(r, 20));
+    love.click(); await b.until(() => !site.mock.state.loves.has(1005) && n() === 'false');
+    await new Promise(r => setTimeout(r, 20));
+    site.mock.state.fail.push({path: '/proxy/projects', status: 500, times: 1});
+    love.click(); await b.until(() => b.$('#toast').textContent.includes('Scratch につながりません') && n() === 'false');
+});
+test('利用者: フォロー / スタジオ / さがす', async () => {
+    go('/users/yukidoke');
+    await b.until(() => b.$('.about')?.textContent.includes('小さなゲーム') && b.$$('.card h3').length > 5);
+    b.button('フォロー').click(); await b.until(() => b.button('フォロー中') && site.mock.state.follows.has('yukidoke'));
+    go('/studios/501');
+    await b.until(() => b.$$('.card h3').length === 24 && b.$('.comments .comment') && b.text().includes('週末ゲームジャム'));
+    go('/explore?tag=music&mode=recent');
+    await b.until(() => b.$$('.card h3').length === 24);
+    assert.equal(b.$('.tabs [aria-current]').textContent, '新しい');
+});
+test('トップ: 遊んだ後は、続き・フォロー中・好みに合うものが出る。出さないものを選べる', async () => {
+    go('/');
+    await b.until(() => b.$$('h2').some(x => x.textContent === 'もう一度遊ぶ') && b.$$('h2').some(x => x.textContent === 'フォロー中の人の新作'));
+    const c = b.$('#foryou .card'), href = c.querySelector('.cover').getAttribute('href');
+    c.querySelector('.hide').click();
+    assert.ok(!b.$$('#foryou .cover').some(a => a.getAttribute('href') === href));
+});
+test('履歴: 並ぶ / すべて消す', async () => {
+    go('/history');
+    assert.ok(b.$$('.card').length >= 2);
+    b.button('記録をすべて消す').click();
+    assert.ok(b.text().includes('まだ何も遊んでいません')); assert.equal(store.records().length, 0);
+});
+test('知らないページ / このサイトについて / ログアウト', async () => {
+    go('/about'); assert.ok(b.text().includes('GPL-3.0'));
+    go('/nothing'); assert.ok(b.text().includes('このページはありません'));
+    b.button('ログアウト').click(); await b.until(() => b.button('つなぐ'));
+    assert.equal(site.jar.cookie, '');
+});

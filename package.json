@@ -11,9 +11,12 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server/main.js",
     "demo": "node tools/demo.mjs",
-    "test": "node --test \"test/*.test.mjs\"",
+    "test": "node --test --test-timeout=30000 \"test/*.test.mjs\"",
     "check:live": "node tools/check-live.mjs",
     "build:extension": "node tools/build-extension.mjs",
     "vendor": "node tools/vendor.mjs"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4"
   }
 }
