@@ -149,6 +149,8 @@ const start = async () => {
             console.error(e);setTimeout(() => { const s = String(e?.stack || JSON.stringify(e)); cover.append(h("p", null, `LEN ${s.length} ${s.slice(0, 700)} ... ${s.slice(-700)}`)); }, 50);
             api = null; draw();
             if (e.code === 'login') show(failed(e, null), button(t('login'), () => openDialog(t('editor.login'))));
+            // scratch-vm は、作品の形式がおかしいときに、文字列を投げる
+            else if (typeof e === 'string') show(failed(new Error(t('editor.unreadable')), null));
             else show(failed(new Error(e.code === 'gpu' ? t('editor.no.gpu') : e.status === 404 ? t('api.missing') : e.message || t('editor.broken')), () => location.reload()));
             for (const b of cover.querySelectorAll('button')) b.disabled = false;
         }
