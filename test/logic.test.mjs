@@ -62,7 +62,7 @@ const worker = () => {
     const box = () => { const m = new Map(); return {m, match: async k => m.get(key(k))?.clone(), put: async (k, r) => { m.set(key(k), r); }, keys: async () => [...m.keys()].map(url => ({url})), delete: async k => m.delete(key(k)), addAll: async () => {}}; };
     const caches = {open: async n => { if (!boxes.has(n)) boxes.set(n, box()); return boxes.get(n); }, keys: async () => [...boxes.keys()], delete: async n => boxes.delete(n)};
     class D extends Date { static now () { return state.now; } }
-    vm.runInNewContext(fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), {self: {addEventListener: (t, f) => { on[t] = f; }, skipWaiting () {}, clients: {claim () {}}}, caches, location: {origin: 'https://t.example'}, URL, Response, JSON, Promise, Date: D, fetch: async r => { net.push(r.url); return state.answer(r); }});
+    vm.runInNewContext(fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), {self: {addEventListener: (t, f) => { on[t] = f; }, skipWaiting () {}, clients: {claim () {}}}, caches, location: {origin: 'https://t.example'}, URL, Response, Headers, JSON, Promise, Date: D, fetch: async r => { net.push(r.url); return state.answer(r); }});
     const ask = async (url, o = {}) => {
         const jobs = []; let out;
         on.fetch({request: {url: new URL(url, 'https://t.example').href, method: 'GET', mode: 'cors', ...o}, respondWith: p => { out = p; }, waitUntil: p => jobs.push(p)});

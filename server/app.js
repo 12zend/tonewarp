@@ -1,5 +1,6 @@
 // HTTP の入口。Request を受けて Response を返すだけなので、Node 以外でも動かせる
 import {Cache, createCacheMemory} from './cache.js';
+import {makeCard, source} from './card.js';
 import {HttpError} from './errors.js';
 import {Limiter} from './limits.js';
 import {Upstream} from './upstream.js';
@@ -15,6 +16,9 @@ const hash = async text => btoa(String.fromCharCode(...new Uint8Array(await cryp
 
 const reply = (status, data, headers = {}) => new Response(typeof data === 'string' ? data : JSON.stringify(data), {status, headers: {'content-type': JSON_TYPE, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers}});
 
+/** 埋め込みの札のために Scratch を待つ時間 (ms)。過ぎたら、サイト全体の札でページを返す */
+const PATIENCE = 1500;
+
 /** リクエストをまたいで持ち続けるもの。どれもただのデータで、通信や待ち合わせは含まない */
 export const createMemory = ({now = Date.now} = {}) => ({
     cache: createCacheMemory(), until: {},
@@ -28,7 +32,7 @@ export const createMemory = ({now = Date.now} = {}) => ({
  * Node では起動時に1つ作って使い続ける。Cloudflare では、memory だけを使い回してリクエストごとに作る (cache.js の説明を参照)
  * @param {{shared?: object | null, later?: (p: Promise<any>) => void}} opt server/edge.js と、応答の後の仕事の預け先
  */
-export const createApp = (config, {fetch: f = fetch, now = Date.now, sleep, log = console.error, memory = createMemory({now}), shared = null, later = () => {}} = {}) => {
+export const createApp = (config, {fetch: f = fetch, now = Date.now, sleep, log = console.error, memory = createMemory({now}), shared = null, later = () => {}, patience = PATIENCE} = {}) => {
     const ctx = {
         config, now,
         cache: new Cache({now, memory: memory.cache, shared, later, ...(config.edge ? {max: 8e6} : {})}),
@@ -74,5 +78,25 @@ export const createApp = (config, {fetch: f = fetch, now = Date.now, sleep, log 
             return reply(err.status, {error: err.code, message: err.message, ...err.more}, err.more.retryAfter ? {'retry-after': String(err.more.retryAfter)} : {});
         }
     };
-    return {handle, ctx, limits};
+    /**
+     * リンクの埋め込みに使う札。何が起きても失敗にせず、ページを待たせない
+     * @param {Request} req ページへのリクエスト
+     */
+    const card = async (req, ip = '?') => {
+        const url = new URL(req.url), api = source(url.pathname);
+        let data = null, timer;
+        for (const [pattern, run] of api ? table : []) {
+            const m = pattern.exec(api);
+            if (!m) continue;
+            if (limits.read.take(ip)) break;
+            const job = (async () => run({args: m.groups || {}, query: new URLSearchParams()}))().then(x => (typeof x === 'string' ? JSON.parse(x) : x)).catch(() => null);
+            // 間に合わなくても最後まで読んで覚えておけば、次に読みに来たときに出せる
+            later(job);
+            data = await Promise.race([job, new Promise(r => { timer = setTimeout(r, patience, null); })]);
+            clearTimeout(timer);
+            break;
+        }
+        return makeCard(config.origin || url.origin, url.pathname, data);
+    };
+    return {handle, card, ctx, limits};
 };

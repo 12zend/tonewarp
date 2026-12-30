@@ -4,7 +4,7 @@
 //   公開の API     6時間以内なら覚えているものをすぐ使い、裏で新しくする
 //   作品の素材     名前が中身のハッシュなので、1度取れば取り直さない
 // アカウントに関わる応答 (Cache-Control が public でないもの) は、決して覚えない
-const VERSION = 'v3', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
+const VERSION = 'v4', APP = `tonewarp-app-${VERSION}`, API = `tonewarp-api-${VERSION}`, ASSETS = 'tonewarp-assets';
 const SHELL = ['/', '/style.css', '/icon.svg', '/js/boot.js'];
 const LIMIT = {[API]: 200, [ASSETS]: 3000};
 const OLD = 6 * 36e5;
@@ -22,10 +22,16 @@ const put = async (name, key, res) => {
 const match = async (name, key) => (await caches.open(name)).match(key);
 const offline = () => new Response(JSON.stringify({error: 'offline', message: 'インターネットにつながっていないようです。'}), {status: 503, headers: {'content-type': 'application/json'}});
 
+/** どのページにも使い回せるように、そのページだけの札 (題名と埋め込み) を外してから覚える */
+const shell = async res => {
+    const headers = new Headers(res.headers);
+    for (const h of ['content-encoding', 'content-length', 'etag']) headers.delete(h);
+    return new Response((await res.text()).replace(/<!--card-->[^]*?<!--\/card-->/, '<title>tonewarp</title>'), {headers});
+};
 const newest = async (e, key) => {
     try {
         const res = await fetch(e.request);
-        if (res.ok) e.waitUntil(put(APP, key, res.clone()));
+        if (res.ok) { const copy = res.clone(); e.waitUntil(key === '/' ? shell(copy).then(r => put(APP, key, r)) : put(APP, key, copy)); }
         return res;
     } catch (x) { const hit = await match(APP, key); if (hit) return hit; throw x; }
 };

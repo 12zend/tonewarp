@@ -61,7 +61,7 @@ Cloudflare のダッシュボードで Pages のプロジェクトを作り、�
    ```
 
 
-画面のファイルは Pages がそのまま配り、`/api/` だけを `functions/` の Pages Functions が受けます。無料プランの Functions は1日10万回までです。手元で同じ形を試すには `npx wrangler pages dev public` を使います。
+スクリプトや絵などのファイルは Pages がそのまま配り、`/api/` と画面のページ (`public/_routes.json` に書いた場所) だけを `functions/` の Pages Functions が受けます。ページを通すのは、リンクを貼ったときの埋め込みに使う題名とサムネイルを HTML に入れるためです。使い切ったときもページを出し続けるには、Cloudflare の設定の Runtime で Fail open を選びます。無料プランの Functions は1日10万回までです。手元で同じ形を試すには `npx wrangler pages dev public` を使います。
 
 Node のサーバーと比べて弱くなること:
 
@@ -80,7 +80,7 @@ Node のサーバーと比べて弱くなること:
 
 | 場所 | 役目 |
 | --- | --- |
-| `server/` | Scratch の公開情報の中継。決めた宛先の読み取りだけを通し、応答を覚え、聞きすぎを防ぐ。npm の依存なし。`main.js` と `static.js` 以外は Cloudflare でも動く |
+| `server/` | Scratch の公開情報の中継。決めた宛先の読み取りだけを通し、応答を覚え、聞きすぎを防ぐ。npm の依存なし。`main.js` と `static.js` 以外は Cloudflare でも動く。`card.js` は、リンクの埋め込みに使う題名とサムネイル (Open Graph) を作る |
 | `functions/` | Cloudflare Pages での入口 |
 | `public/js/` | 画面。組み立てのいらない ES モジュール |
 | `public/js/text/` | 画面の文。日本語と英語。足りない鍵があるとテストが落ちる |

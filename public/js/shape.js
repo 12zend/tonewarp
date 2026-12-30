@@ -17,8 +17,8 @@ export const tagsOf = (...texts) => {
 
 export const makeShapes = ({hosts}) => {
     const thumb = n => `${hosts.images}/get_image/project/${n}_480x360.png`;
-    const face = n => (n ? `${hosts.images}/get_image/user/${n}_90x90.png` : null);
-    const studioThumb = n => `${hosts.images}/get_image/gallery/${n}_170x100.png`;
+    const face = (n, size = 90) => (n ? `${hosts.images}/get_image/user/${n}_${size}x${size}.png` : null);
+    const studioThumb = (n, big) => `${hosts.images}/get_image/gallery/${n}_${big ? '510x300' : '170x100'}.png`;
 
     const user = (u, name) => (u && (u.username || name) ? {id: id(u.id), name: str(u.username || name, 40), avatar: face(id(u.id)), team: !!u.scratchteam} : name ? {id: null, name, avatar: null, team: false} : null);
 
@@ -42,7 +42,7 @@ export const makeShapes = ({hosts}) => {
 
     const studio = s => {
         const n = id(s?.id);
-        return n && {id: n, title: str(s.title, 200), about: str(s.description), thumb: studioThumb(n), followers: num(s.stats?.followers), projects: num(s.stats?.projects), comments: s.comments_allowed !== false, modified: str(s.history?.modified, 40) || null};
+        return n && {id: n, title: str(s.title, 200), about: str(s.description), thumb: studioThumb(n), cover: studioThumb(n, true), followers: num(s.stats?.followers), projects: num(s.stats?.projects), comments: s.comments_allowed !== false, modified: str(s.history?.modified, 40) || null};
     };
     const studios = list => (Array.isArray(list) ? list.map(studio).filter(Boolean) : []);
     /** スタジオの中の作品は、普通の一覧と形が違う */
@@ -72,7 +72,7 @@ export const makeShapes = ({hosts}) => {
             studios: (Array.isArray(f?.community_featured_studios) ? f.community_featured_studios : []).map(x => id(x?.id) && {id: id(x.id), title: str(x.title, 200), thumb: studioThumb(id(x.id))}).filter(Boolean)
         };
     };
-    const profile = u => ({...user(u), bio: str(u.profile?.bio), status: str(u.profile?.status), country: str(u.profile?.country, 80), joined: str(u.history?.joined, 40) || null});
+    const profile = u => ({...user(u), photo: face(id(u.id), 500), bio: str(u.profile?.bio), status: str(u.profile?.status), country: str(u.profile?.country, 80), joined: str(u.history?.joined, 40) || null});
 
     return {card, cards, project, studio, studios, studioCards, comment, comments, featured, profile, user, face};
 };

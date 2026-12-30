@@ -12,7 +12,7 @@ const MAX_BODY = 65536;
 const ipOf = (q, config) => (config.trustProxy && String(q.headers['x-forwarded-for'] || '').split(',').pop().trim()) || q.socket.remoteAddress || '?';
 
 export const createServer = (config, opt = {}) => {
-    const app = createApp(config, opt), files = createStatic(path.join(import.meta.dirname, '../public'), config);
+    const app = createApp(config, opt), files = createStatic(path.join(import.meta.dirname, '../public'), config, app.card);
     const server = http.createServer(async (q, s) => {
         try {
             const chunks = [];
@@ -28,7 +28,7 @@ export const createServer = (config, opt = {}) => {
             // 「//別のホスト/…」のようなパスで宛先をすり替えられないように、つなげてから読む
             try { url = new URL(`${config.origin || `http://${q.headers.host || 'localhost'}`}${q.url.startsWith('/') ? q.url : '/'}`); } catch { s.writeHead(400); s.end(); return; }
             const req = new Request(url, {method: q.method, headers, ...(size ? {body: Buffer.concat(chunks)} : {})});
-            const res = url.pathname.startsWith('/api/') ? await app.handle(req, ipOf(q, config)) : await files(req);
+            const res = url.pathname.startsWith('/api/') ? await app.handle(req, ipOf(q, config)) : await files(req, ipOf(q, config));
             const out = Object.fromEntries(res.headers), cookies = res.headers.getSetCookie();
             if (cookies.length) out['set-cookie'] = cookies;
             out['x-content-type-options'] ||= 'nosniff';
