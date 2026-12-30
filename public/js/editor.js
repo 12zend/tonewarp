@@ -149,6 +149,8 @@ const start = async () => {
             console.error(e);
             api = null; draw();
             if (e.code === 'login') show(failed(e, null), button(t('login'), () => openDialog(t('editor.login'))));
+            // scratch-vm は、作品の形式がおかしいときに、文字列を投げる
+            else if (typeof e === 'string') show(failed(new Error(t('editor.unreadable')), null));
             else show(failed(new Error(e.code === 'gpu' ? t('editor.no.gpu') : e.status === 404 ? t('api.missing') : e.message || t('editor.broken')), () => location.reload()));
             for (const b of cover.querySelectorAll('button')) b.disabled = false;
         }

@@ -109,7 +109,8 @@ else if (outside) {
                 let ok = false;
                 try {
                     vm.quit();
-                    await vm.loadProject(data);
+                    // 外側のページで作った ArrayBuffer は、枠の中の instanceof では ArrayBuffer と見なされない。枠の中で写し直す
+                    await vm.loadProject(new Uint8Array(data).slice().buffer);
                     store.dispatch(setProjectTitle(title));
                     vm.renderer.draw();
                     first = vm.saveProjectSb3DontZip();
