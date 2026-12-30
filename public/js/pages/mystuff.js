@@ -55,7 +55,7 @@ export const own = ({stage: make = createStage}) => {
         clear();
         const now = turn;
         if (!u) return;
-        el.replaceChildren(h('div', {class: 'player'}, h('div', {class: 'stage-hold'})), h('header', {class: 'headline'}, h('h1', {class: 'display'}, t('loading'))));
+        el.replaceChildren(h('div', {class: 'player'}, h('div', {class: 'stage-tools'}), h('div', {class: 'stage-hold'})), h('header', {class: 'headline'}, h('h1', {class: 'display'}, t('loading'))));
         try {
             if (!id) throw new Error(t('api.missing'));
             const {project: p, shared, token} = await scratch.own(id);
@@ -65,11 +65,11 @@ export const own = ({stage: make = createStage}) => {
             // 札は数分で切れる。2度目からは、もらい直す
             let first = token;
             const goods = supply(id, async () => { const x = first ?? (await scratch.own(id)).token; first = null; return x; });
-            const stage = make(p, {user: u, load: goods.load, secret: true}), notes = describe(p, {secret: true});
+            const acts = h('div', {class: 'acts'}, h('a', {class: 'btn', href: `/projects/editor#${id}`}, t('inside')), shareButton(p, () => nav.go(`/projects/${id}`, {replace: true})), saveButton(p, goods.files), h('a', {class: 'ghost', href: `${config.scratch}/projects/${id}`, target: '_blank', rel: 'noopener'}, t('project.scratch')), h('a', {class: 'ghost', href: '/mystuff'}, t('mine')));
+            const stage = make(p, {user: u, load: goods.load, secret: true, acts}), notes = describe(p, {secret: true});
             undo.push(stage.dispose, notes.dispose);
             el.replaceChildren(stage.el, h('header', {class: 'headline'}, h('h1', {class: 'display'}, titleOf(p)),
                 h('p', {class: 'meta'}, h('span', null, t('mine.unshared')), p.modified && h('time', {datetime: p.modified}, t('mine.changed', {when: ago(p.modified)}))),
-                h('div', {class: 'acts'}, h('a', {class: 'btn', href: `/projects/editor#${id}`}, t('inside')), shareButton(p, () => nav.go(`/projects/${id}`, {replace: true})), saveButton(p, goods.files), h('a', {class: 'ghost', href: `${config.scratch}/projects/${id}`, target: '_blank', rel: 'noopener'}, t('project.scratch')), h('a', {class: 'ghost', href: '/mystuff'}, t('mine'))),
                 h('p', {class: 'fine private'}, t('mine.private'))), notes.el);
             stage.layout();
         } catch (e) { if (now === turn) el.replaceChildren(failed(e, () => draw(account.user))); }

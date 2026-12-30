@@ -8,7 +8,7 @@ const KEYS = {
     ' ': 'space', ArrowLeft: 'left arrow', ArrowUp: 'up arrow', ArrowRight: 'right arrow', ArrowDown: 'down arrow', Enter: 'enter', Backspace: 'backspace', Delete: 'delete',
     Shift: 'shift', CapsLock: 'caps lock', ScrollLock: 'scroll lock', Control: 'control', Escape: 'escape', Insert: 'insert', Home: 'home', End: 'end', PageUp: 'page up', PageDown: 'page down'
 };
-/** 裏で試し運転する時間 (ms)。緑の旗を押す前に済ませておくと、始めから速い */
+/** 裏で試し運転する時間 (ms)。旗を押す前に済ませておくと、始めから速い */
 const REHEARSE = 1500;
 
 /** 実行環境は、作品を開くときに初めて読む */
@@ -47,9 +47,9 @@ export const caveats = (project, unsupported) => {
 
 /**
  * @param {{id: number, title: string}} card
- * @param {{user?: {name: string} | null, onstart?: () => void, ontime?: (secs: number) => void, secret?: boolean, load?: typeof loadProject, runtime?: typeof ttw}} [opt] ontime: 動かしていた秒数を、区切りごとに知らせる / secret: 共有していない作品。公式の埋め込みでは見られないので、Scratch のページを開く
+ * @param {{user?: {name: string} | null, onstart?: () => void, ontime?: (secs: number) => void, secret?: boolean, load?: typeof loadProject, runtime?: typeof ttw, acts?: Node | null}} [opt] acts: 画面の右上に並べる、作品への操作 / ontime: 動かしていた秒数を、区切りごとに知らせる / secret: 共有していない作品。公式の埋め込みでは見られないので、Scratch のページを開く
  */
-export const createStage = (card, {user = null, secret = false, onstart = () => {}, ontime = () => {}, load = loadProject, runtime = ttw} = {}) => {
+export const createStage = (card, {user = null, secret = false, onstart = () => {}, ontime = () => {}, load = loadProject, runtime = ttw, acts = null} = {}) => {
     const stop = new AbortController(), off = {signal: stop.signal};
     let player = null, canvas = null, monitors = null, raf = 0, size = [480, 360], down = false, running = false, since = 0, gone = false;
 
@@ -63,12 +63,12 @@ export const createStage = (card, {user = null, secret = false, onstart = () => 
     const full = h('button', {class: 'btn', disabled: true}, t('stage.full')), info = h('span', {class: 'meter'});
     const pads = h('div', {class: 'pads'}, ...[['left arrow', '←', t('key.left')], ['up arrow', '↑', t('key.up')], ['down arrow', '↓', t('key.down')], ['right arrow', '→', t('key.right')]].map(([k, mark, label]) => h('button', {'data-key': k, 'aria-label': t('stage.key', {key: label})}, mark)), h('button', {'data-key': 'space', class: 'wide'}, t('key.space')));
     const extra = h('div', {class: 'stage-extra'});
-    const wrap = h('div', {class: 'stage-wrap'}, stage), el = h('section', {class: 'player', 'aria-label': t('stage')}, wrap, h('div', {class: 'stage-bar'}, go, halt, full, info), pads, extra);
+    const wrap = h('div', {class: 'stage-wrap'}, stage), el = h('section', {class: 'player', 'aria-label': t('stage')}, h('div', {class: 'stage-tools'}, go, halt), acts, wrap, h('div', {class: 'stage-bar'}, full, info), pads, extra);
 
     // --- 大きさ ---
     const layout = () => {
         const [W, H] = size, big = document.fullscreenElement === wrap;
-        const width = big ? innerWidth : el.clientWidth || 480, height = big ? innerHeight : Math.max(220, innerHeight - 156);
+        const width = big ? innerWidth : el.clientWidth || 480, height = big ? innerHeight : Math.max(220, innerHeight - 204);
         const k = Math.max(0.1, Math.min(width / W, height / H));
         stage.style.width = `${W * k}px`; stage.style.height = `${H * k}px`;
         layer.style.width = `${W}px`; layer.style.height = `${H}px`; layer.style.transform = `scale(${k})`;

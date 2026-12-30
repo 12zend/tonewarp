@@ -153,8 +153,11 @@ test('コメント: 断られたら理由を出し、文は残す / 返信は元
     assert.deepEqual([sent.parent_id, sent.commentee_id > 9000], [60002, true]);
 });
 test('好き: 付ける・消す・失敗したら戻す', async () => {
-    const love = b.$('.m-love'), n = () => love.getAttribute('aria-pressed');
-    love.click(); await b.until(() => site.mock.state.loves.has(1005) && n() === 'true');
+    const love = b.$('.m-love'), n = () => love.getAttribute('aria-pressed'), name = love.getAttribute('aria-label');
+    // 絵だけのボタンなので、名前と数は読み上げに出す。旗と停止と並んで、画面の上にある
+    assert.match(name, /^好き \d/); assert.ok(love.querySelector('.i-heart') && b.$('.m-fave .i-star') && !love.textContent.includes('好き'));
+    assert.deepEqual([...b.$('.player').children].slice(0, 3).map(x => x.className), ['stage-tools', 'acts', 'stage-wrap']); assert.ok(b.$('.stage-tools .i-flag') && b.$('.stage-tools .i-halt'));
+    love.click(); await b.until(() => site.mock.state.loves.has(1005) && n() === 'true'); assert.notEqual(love.getAttribute('aria-label'), name);
     assert.equal(store.records().find(r => r.card.id === 1005).love, 1);
     await new Promise(r => setTimeout(r, 20));
     love.click(); await b.until(() => !site.mock.state.loves.has(1005) && n() === 'false');

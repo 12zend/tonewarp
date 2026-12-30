@@ -2,7 +2,6 @@
    例外は再生の旗 (緑) と停止 (赤) だけ。黒く塗るボタン (.go) は、1つの画面に1つまで。角は、操作するものが丸、絵が 6px */
 :root {
   --obsidian: #000; --graphite: #666; --smoke: #8f8f8f; --paper: #fff; --ash: #f1f1f1; --hairline: #0000001f; --whisper: #0000000a;
-  --flag: #2a9d49; --halt: #d93636;
   --edge: #0000004d; --press: #262626; --select: #0000001f; --veil: rgb(255 255 255 / .82);
   --pill: 9999px; --card: 6px; --shadow: rgb(0 0 0 / .02) 0 4px 6px 0, rgb(0 0 0 / .05) 0 0 2px 0;
   --tight: -.02em; --lead: 1.24; --kern: "palt", "calt", "liga";
@@ -12,7 +11,6 @@
 }
 :root[data-theme=dark] {
   --obsidian: #f3f3f3; --graphite: #a6a6a6; --smoke: #757575; --paper: #111; --ash: #232323; --hairline: #ffffff2b; --whisper: #ffffff14;
-  --flag: #3fbb62; --halt: #e85050;
   --edge: #ffffff66; --press: #d4d4d4; --select: #ffffff40; --veil: rgb(0 0 0 / .72); --shadow: 0 0 0 0 transparent;
   color-scheme: dark;
 }
@@ -58,9 +56,9 @@ main:focus, .stage:focus { outline: none; }
 .btn.wide { width: 100%; }
 /* 絵だけのボタン */
 .tool { width: 44px; padding: 0; }
-.btn.tool { width: 56px; min-height: 44px; }
+.btn.tool { width: 52px; min-height: 40px; }
 .i-flag, .i-halt { width: 24px; height: 24px; }
-.i-flag { fill: var(--flag); stroke: var(--flag); } .i-halt { fill: var(--halt); stroke: var(--halt); }
+.i-flag, .i-halt, .mark[aria-pressed=true] .icon { fill: currentColor; }
 .tool:disabled .icon { opacity: .4; }
 .shade .icon { stroke-width: 2; }
 :root:not([data-theme=dark]) .shade .i-sun, [data-theme=dark] .shade .i-moon { display: none; }
@@ -177,7 +175,12 @@ main { flex: 1; width: 100%; }
 /* 作品のページ */
 .project { display: grid; grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); grid-template-areas: "player notes" "headline notes" "talk next"; grid-template-rows: auto 1fr auto; gap: 32px; align-items: start; padding-top: 8px; }
 .project > .notice { grid-column: 1 / -1; }
-.player { grid-area: player; min-width: 0; }
+/* 画面の左上に旗と停止、右上に作品への操作 */
+.player { grid-area: player; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tools acts" "screen screen" "bar bar" "pads pads" "extra extra"; column-gap: 12px; }
+.stage-tools { grid-area: tools; align-self: end; display: flex; gap: 6px; min-height: 40px; }
+.player > .acts { grid-area: acts; justify-content: flex-end; gap: 6px; margin: 0; }
+.player > .acts .btn { padding: 7px 14px; } .player > .acts .ghost { padding: 7px 9px; }
+.stage-wrap, .stage-hold { grid-area: screen; margin-top: 12px; }
 .headline { grid-area: headline; min-width: 0; }
 .notes { grid-area: notes; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
 .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -194,7 +197,7 @@ main { flex: 1; width: 100%; }
 .headline .meta { margin-top: 14px; }
 .headline .private { margin-top: 20px; }
 .author { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--obsidian); overflow-wrap: anywhere; }
-.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .num { color: var(--graphite); font-weight: 400; font-variant-numeric: tabular-nums; }
 
 .stage-wrap { display: flex; justify-content: center; border-radius: var(--card); overflow: hidden; background: var(--ash); box-shadow: 0 0 0 1px var(--hairline); }
@@ -216,11 +219,11 @@ main { flex: 1; width: 100%; }
 .start:hover .icon { transform: scale(1.1); }
 .start:focus-visible { outline: none; } .start:focus-visible span { outline: 3px solid var(--obsidian); outline-offset: 3px; }
 .official { width: 100%; aspect-ratio: 485 / 402; border: 0; display: block; background: #fff; }
-.is-official .stage-bar, .is-official .pads { display: none; }
-.stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.is-official .stage-tools, .is-official .stage-bar, .is-official .pads { display: none; }
+.stage-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .meter { margin-left: auto; font-size: 13px; line-height: 1.5; color: var(--graphite); font-variant-numeric: tabular-nums; }
-.stage-extra:not(:empty) { margin-top: 12px; }
-.pads { display: none; margin-top: 12px; gap: 8px; }
+.stage-extra { grid-area: extra; } .stage-extra:not(:empty) { margin-top: 12px; }
+.pads { grid-area: pads; display: none; margin-top: 12px; gap: 8px; }
 @media (pointer: coarse) { .pads { display: flex; } }
 .pads button { flex: 1; min-height: 52px; padding: 0; border: 1px solid var(--hairline); border-radius: var(--pill); background: var(--paper); font-size: 16px; font-weight: 500; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pads button:active { background: var(--ash); border-color: var(--obsidian); }
@@ -345,6 +348,9 @@ code { padding: 2px 6px; border-radius: 4px; background: var(--ash); font: 14px/
   .about, .split { grid-template-columns: minmax(0, 1fr); }
   .split .thumb { order: -1; }
   .project { gap: 24px; padding-top: 0; }
+  /* 狭いと右上に入りきらないので、作品への操作は画面の下に置く */
+  .player { grid-template-areas: "tools tools" "screen screen" "bar bar" "pads pads" "extra extra" "acts acts"; }
+  .player > .acts { justify-content: flex-start; margin-top: 16px; }
   .comments, .next { margin-top: 16px; }
   .meter { margin-left: 0; flex-basis: 100%; }
   .dialog { padding: 24px 20px; } .dialog-close { top: 20px; right: 10px; }
