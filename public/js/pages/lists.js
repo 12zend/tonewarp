@@ -19,7 +19,7 @@ export const explore = ({query}) => {
         el: h('div', {class: 'page'}, h('h1', null, tag ? `#${tag}` : 'さがす'),
             h('nav', {class: 'chips', 'aria-label': 'ジャンル'}, [['', 'すべて'], ...(tag && !known ? [[tag, `#${tag}`]] : []), ...GENRES].map(([t, name]) => h('a', {class: 'chip', href: url('/explore', {tag: t, mode}), 'aria-current': t === tag ? 'page' : null, 'data-replace': true}, name))),
             tabs('並び順', modes, mode, k => url('/explore', {tag, mode: k})),
-            pager(offset => get('/explore', {tag, mode, offset})).el)
+            pager(offset => get('/explore', {tag, mode, offset}), {auto: true}).el)
     };
 };
 
@@ -33,7 +33,7 @@ export const search = ({query}) => {
         el: h('div', {class: 'page'}, h('h1', null, q ? `「${q}」` : '検索'),
             (id || name) && h('p', {class: 'jump'}, id && h('a', {href: `/projects/${id}`}, `作品番号 ${id} を開く`), !id && name && h('a', {href: `/users/${name}`}, `@${name} さんのページを開く`)),
             q && h('div', {class: 'row between'}, tabs('種類', types, type, k => url('/search', {q, type: k})), type === 'projects' && tabs('並び順', modes, mode, k => url('/search', {q, type, mode: k}))),
-            q ? pager(offset => get('/search', {q, type, mode, offset}), {render: type === 'studios' ? studioCard : undefined, empty: notice('見つかりませんでした', '言葉を短くするか、英語でも試してみてください。Scratch には英語の作品がたくさんあります。')}).el : notice('探したい言葉を入れてください'))
+            q ? pager(offset => get('/search', {q, type, mode, offset}), {auto: true, render: type === 'studios' ? studioCard : undefined, empty: notice('見つかりませんでした', '言葉を短くするか、英語でも試してみてください。Scratch には英語の作品がたくさんあります。')}).el : notice('探したい言葉を入れてください'))
     };
 };
 

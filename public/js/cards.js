@@ -40,9 +40,9 @@ export const shelf = (items, opt) => h('div', {class: 'shelf', role: 'group', ta
 
 /**
  * 続きを読める並び。load(offset) → {items, next}
- * @param {{render?: (x: object) => Element, empty?: Element, kind?: string}} [opt]
+ * @param {{render?: (x: object) => Element, empty?: Element, kind?: string, auto?: boolean}} [opt] auto: 下まで来たら続きを勝手に読む。下に別のものがあるページでは、たどり着けなくなるので使わない
  */
-export const pager = (load, {render = x => card(x, {when: true}), empty = notice('まだ何もありません'), kind = 'grid'} = {}) => {
+export const pager = (load, {render = x => card(x, {when: true}), empty = notice('まだ何もありません'), kind = 'grid', auto = false} = {}) => {
     const list = h('div', {class: kind}), foot = h('div', {class: 'more'}), el = h('div', null, list, foot), known = new Set();
     let next = 0, busy = false;
     const more = async () => {
@@ -64,6 +64,6 @@ export const pager = (load, {render = x => card(x, {when: true}), empty = notice
             foot.replaceChildren(failed(e, more));
         } finally { busy = false; }
     };
-    const seen = globalThis.IntersectionObserver ? new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) more(); }, {rootMargin: '500px'}) : null;
+    const seen = auto && globalThis.IntersectionObserver ? new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) more(); }, {rootMargin: '500px'}) : null;
     return {el, list, first: more(), more};
 };
