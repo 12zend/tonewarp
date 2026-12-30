@@ -32,18 +32,57 @@ npm run build:extension -- https://tonewarp.example    # 公開した場所用
 - サーバーは、受け取ったログイン情報が誰のものかを Scratch に確かめ、暗号化して HttpOnly の Cookie に入れます。サーバーには残しません
 - `PASSWORD_LOGIN=1` にすると、ユーザー名とパスワードでのログインも使えます。利用者のパスワードがサーバーを通るので、既定では切ってあります
 
-## 公開するとき
+## Cloudflare Pages で公開する
+
+Cloudflare のダッシュボードで Pages のプロジェクトを作り、このリポジトリをつないで、次のように設定します。
+
+| 項目 | 値 |
+| --- | --- |
+| フレームワーク プリセット | なし |
+| ビルドコマンド | `exit 0` |
+| ビルド出力ディレクトリ | `public` |
+| ルートディレクトリ | 空欄 (リポジトリの一番上) |
+| 環境変数 `SESSION_SECRET` | 32文字以上のランダムな文字列。「暗号化」を選ぶ |
+
+`SESSION_SECRET` は次のコマンドで作れます。プレビューも使うなら、本番とプレビューの両方に入れます。変えると全員がログアウトになります。`PUBLIC_ORIGIN` は要りません (届いた URL から決まります)。
+
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+1. デプロイできたら、`https://＜プロジェクト名＞.pages.dev/check` を開きます。サーバーとブラウザーから Scratch に届くかを、読むだけで確かめます。NG と 403 が出たら、Scratch が Cloudflare からの通信を断っています
+2. 拡張機能を、公開した URL 用に作り直して読み込みます
+
+   ```sh
+   npm run build:extension -- https://＜プロジェクト名＞.pages.dev
+   ```
+
+3. 環境変数を後から変えたときは、もう一度デプロイすると反映されます
+
+画面のファイルは Pages がそのまま配り、`/api/` だけを `functions/` の Pages Functions が受けます。無料プランの Functions は1日10万回までです。手元で同じ形を試すには `npx wrangler pages dev public` を使います (`SESSION_SECRET` は `.dev.vars` に書く)。
+
+Node のサーバーと比べて弱くなること:
+
+- **回数の制限**: 実行環境ごとに数えるので、続けて送る人やログインの総当たりを止める力が弱くなります。独自ドメインなら、Cloudflare の WAF のレート制限を足せます。`PASSWORD_LOGIN` は切ったままをすすめます
+- **キャッシュ**: 公開情報だけを、同じ拠点の中で分け合います。Node より Scratch に聞く回数が増えます
+- **フォローの状態**: 変えた直後に読み込み直すと、1分ほど前の状態が見えることがあります。コメントの一覧は15秒ほどです
+
+## 自分のサーバーで公開する
 
 - `PUBLIC_ORIGIN` (https) と `SESSION_SECRET` を必ず設定する
 - 中継サーバー (nginx など) の後ろに置くなら `TRUST_PROXY=1`。直接公開するなら設定しない
-- GPL-3.0 なので、利用者がソースコードを手に入れられるようにする (画面の「tonewarp について」からこのリポジトリへつないである)
+- 起動したら `/check` で Scratch に届くかを確かめる
+
+どちらの場合も、GPL-3.0 なので、利用者がソースコードを手に入れられるようにする (画面の「tonewarp について」からこのリポジトリへつないである)
 
 ## 仕組み
 
 | 場所 | 役目 |
 | --- | --- |
-| `server/` | Scratch API の中継。決めた宛先と操作だけを通し、応答を覚え、送りすぎを防ぐ。npm の依存なし |
+| `server/` | Scratch API の中継。決めた宛先と操作だけを通し、応答を覚え、送りすぎを防ぐ。npm の依存なし。`main.js` と `static.js` 以外は Cloudflare でも動く |
+| `functions/` | Cloudflare Pages での入口 |
 | `public/js/` | 画面。組み立てのいらない ES モジュール |
+| `public/_headers` | Pages が画面のファイルに付けるヘッダー。`npm run headers` で作り直す |
 | `public/js/recommend.js` | おすすめの計算 (通信も画面も触らない) |
 | `public/sw.js` | 公開の API と作品の素材を覚える Service Worker |
 | `public/vendor/ttw/` | 同梱した TurboTurboWarp と、SVG・フォントの部品。`npm run vendor` で取り込み直す |
