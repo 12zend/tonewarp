@@ -1,0 +1,89 @@
+{
+  "name": {
+    "message": "tonewarp connect"
+  },
+  "description": {
+    "message": "このブラウザーの Scratch のログインを、同意した人だけ、非公式サイト __HOST__ で使えるようにします。"
+  },
+  "ask_title": {
+    "message": "Scratch のログインを tonewarp に渡しますか？"
+  },
+  "ask_lede": {
+    "message": "tonewarp から、あなたの Scratch アカウントでコメントなどを送れるようになります。同意するまで、何も読み取らず、何も送りません。"
+  },
+  "what_h": {
+    "message": "渡すもの"
+  },
+  "what": {
+    "message": "Scratch のログイン情報 (scratchsessionsid という Cookie の値)。パスワードではありませんが、これを持つ人は、あなたとして Scratch を使えます。"
+  },
+  "where_h": {
+    "message": "渡す先"
+  },
+  "where": {
+    "message": "ここのサーバーだけに、暗号化された通信 (HTTPS) で送ります。サーバーは、あなたの操作を Scratch に届けるときに使います。"
+  },
+  "use_h": {
+    "message": "使い道"
+  },
+  "use": {
+    "message": "あなたの Scratch のユーザー名を確かめる。あなたが押したときに、コメント、好き、お気に入り、フォローを送る。フォロー中の人の新作と、好きを付けたかどうかを表示する。広告には使わず、売りません。"
+  },
+  "keep_h": {
+    "message": "保存"
+  },
+  "keep": {
+    "message": "サーバーが暗号化し、このブラウザーの Cookie に入れます。14日で期限が切れます。サーバーには保存しません。"
+  },
+  "next_h": {
+    "message": "次から"
+  },
+  "next": {
+    "message": "1度ログインすると、tonewarp を開いたときに自動でログインし直します。そのときも、同じ情報を渡します。"
+  },
+  "stop_h": {
+    "message": "やめるとき"
+  },
+  "stop": {
+    "message": "拡張機能のアイコンを押して、「接続をやめる」を選びます。"
+  },
+  "guardian": {
+    "message": "保護者の同意が必要な年齢の人は、先に保護者と相談してください。"
+  },
+  "agree": {
+    "message": "同意して渡す"
+  },
+  "decline": {
+    "message": "渡さない"
+  },
+  "chrome_asks": {
+    "message": "同意すると、続けてブラウザーが scratch.mit.edu へのアクセスの許可を求めます。"
+  },
+  "on_title": {
+    "message": "tonewarp に渡すことに同意しています"
+  },
+  "on_lede": {
+    "message": "__HOST__ が、このブラウザーの Scratch のログインを使えます。"
+  },
+  "stop_button": {
+    "message": "接続をやめる"
+  },
+  "stop_note": {
+    "message": "同意と、scratch.mit.edu へのアクセスの許可を取り消し、tonewarp からログアウトします。Scratch のほうはログインしたままです。"
+  },
+  "privacy": {
+    "message": "プライバシーポリシー"
+  },
+  "unofficial": {
+    "message": "tonewarp は、Scratch 財団とも Scratch チームとも関係のない、非公式のサイトです。"
+  },
+  "refused": {
+    "message": "許可されなかったので、何も渡していません。"
+  },
+  "done": {
+    "message": "同意しました。tonewarp のページで「ログイン」を押してください。"
+  },
+  "stopped": {
+    "message": "接続をやめました。開いている tonewarp からはログアウトします。開いていなければ、次に開いたときにログアウトします。"
+  }
+}

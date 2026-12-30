@@ -53,7 +53,8 @@ self.addEventListener('fetch', e => {
     const asset = /^\/internalapi\/asset\/([0-9a-f]{32}\.\w+)\/get\/$/.exec(url.pathname);
     if (asset) return e.respondWith(forever(e, `/__asset/${asset[1]}`));
     if (url.origin !== location.origin) return;
-    if (request.mode === 'navigate') return e.respondWith(newest(e, '/'));
+    // /privacy だけは別のファイル
+    if (request.mode === 'navigate') return e.respondWith(newest(e, url.pathname === '/privacy' ? '/privacy' : '/'));
     // 公開のものだけ。コメントは新しさが大事なので、いつもサーバーに聞く
     if (/^\/api\/(search|explore|featured|projects\/\d+(\/remixes)?|users\/[\w-]+(\/(projects|favorites))?|studios\/\d+(\/projects)?)$/.test(url.pathname)) return e.respondWith(quick(e).catch(offline));
     if (url.pathname.startsWith('/api/')) return;

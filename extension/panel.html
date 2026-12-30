@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tonewarp connect</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="panel.css">
+<script src="panel.js" defer></script>
+</head>
+<body>
+<main>
+<p class="mark"><img src="icons/48.png" alt="" width="24" height="24">tonewarp connect</p>
+
+<section id="ask" hidden>
+<h1 data-t="ask_title"></h1>
+<p class="lede" data-t="ask_lede"></p>
+<dl>
+<dt data-t="what_h"></dt><dd data-t="what"></dd>
+<dt data-t="where_h"></dt><dd><strong>__HOST__</strong><br><span data-t="where"></span></dd>
+<dt data-t="use_h"></dt><dd data-t="use"></dd>
+<dt data-t="keep_h"></dt><dd data-t="keep"></dd>
+<dt data-t="next_h"></dt><dd data-t="next"></dd>
+<dt data-t="stop_h"></dt><dd data-t="stop"></dd>
+</dl>
+<p data-t="guardian"></p>
+<div class="row"><button class="go" id="agree" data-t="agree"></button><button id="decline" data-t="decline"></button></div>
+<p class="fine" data-t="chrome_asks"></p>
+</section>
+
+<section id="on" hidden>
+<h1 data-t="on_title"></h1>
+<p class="lede" data-t="on_lede"></p>
+<div class="row"><button id="stop" data-t="stop_button"></button></div>
+<p class="fine" data-t="stop_note"></p>
+</section>
+
+<p id="status" role="status"></p>
+<p class="fine"><a href="__ORIGIN__/privacy" target="_blank" rel="noopener" data-t="privacy"></a></p>
+<p class="fine" data-t="unofficial"></p>
+</main>
+</body>
+</html>

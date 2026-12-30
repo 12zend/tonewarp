@@ -1,0 +1,89 @@
+{
+  "name": {
+    "message": "tonewarp connect"
+  },
+  "description": {
+    "message": "With your consent, lets the unofficial site __HOST__ use the Scratch login in this browser."
+  },
+  "ask_title": {
+    "message": "Share your Scratch login with tonewarp?"
+  },
+  "ask_lede": {
+    "message": "This lets you comment and more from tonewarp with your own Scratch account. Nothing is read or sent until you agree."
+  },
+  "what_h": {
+    "message": "What is shared"
+  },
+  "what": {
+    "message": "Your Scratch login (the value of the cookie named scratchsessionsid). It is not your password, but anyone who holds it can use Scratch as you."
+  },
+  "where_h": {
+    "message": "Where it goes"
+  },
+  "where": {
+    "message": "Only to this site’s server, over an encrypted connection (HTTPS). The server uses it to pass your actions on to Scratch."
+  },
+  "use_h": {
+    "message": "What it is for"
+  },
+  "use": {
+    "message": "To confirm your Scratch username. To send comments, loves, favorites and follows when you press them. To show new projects from people you follow, and whether you have loved a project. It is not used for ads and is not sold."
+  },
+  "keep_h": {
+    "message": "Storage"
+  },
+  "keep": {
+    "message": "The server encrypts it and puts it in a cookie in this browser that expires after 14 days. It is not stored on the server."
+  },
+  "next_h": {
+    "message": "Next time"
+  },
+  "next": {
+    "message": "After your first login, tonewarp logs you in again automatically when you open it. The same information is shared then."
+  },
+  "stop_h": {
+    "message": "To stop"
+  },
+  "stop": {
+    "message": "Click the extension’s icon and choose “Disconnect”."
+  },
+  "guardian": {
+    "message": "If you need a parent or guardian’s consent at your age, please talk to them first."
+  },
+  "agree": {
+    "message": "Agree and share"
+  },
+  "decline": {
+    "message": "Do not share"
+  },
+  "chrome_asks": {
+    "message": "After you agree, the browser will ask you to allow access to scratch.mit.edu."
+  },
+  "on_title": {
+    "message": "You have agreed to share with tonewarp"
+  },
+  "on_lede": {
+    "message": "__HOST__ can use the Scratch login in this browser."
+  },
+  "stop_button": {
+    "message": "Disconnect"
+  },
+  "stop_note": {
+    "message": "This withdraws your consent and the access to scratch.mit.edu, and logs you out of tonewarp. You stay logged in to Scratch itself."
+  },
+  "privacy": {
+    "message": "Privacy policy"
+  },
+  "unofficial": {
+    "message": "tonewarp is an unofficial site. It is not affiliated with the Scratch Foundation or the Scratch Team."
+  },
+  "refused": {
+    "message": "Access was not allowed, so nothing was shared."
+  },
+  "done": {
+    "message": "Thank you. Press “ログイン” (log in) on the tonewarp page."
+  },
+  "stopped": {
+    "message": "Disconnected. Any open tonewarp page is logged out now; otherwise you are logged out the next time you open it."
+  }
+}

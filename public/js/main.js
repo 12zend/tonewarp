@@ -66,7 +66,7 @@ addEventListener('popstate', e => {
 });
 document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href]');
-    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin) return;
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === '/privacy') return;
     if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
     e.preventDefault();
     go(a.href, {replace: a.hasAttribute('data-replace')});
@@ -88,7 +88,7 @@ document.getElementById('top').append(
 const links = (title, list) => h('div', null, h('p', null, title), h('ul', null, list.map(([href, text]) => h('li', null, h('a', /^http/.test(href) ? {href, target: '_blank', rel: 'noopener'} : {href}, text)))));
 document.getElementById('foot').append(h('div', {class: 'foot'},
     links('作品', [['/explore', '急上昇'], ['/explore?mode=popular', '人気'], ['/explore?mode=recent', '新しい'], ['/history', '履歴']]),
-    links('tonewarp', [['/about', 'tonewarp について'], ['/about#connect', 'ログイン用の拡張機能'], ['/check', '接続の確認'], ['https://github.com/12zend/tonewarp', 'ソースコード']]),
+    links('tonewarp', [['/about', 'tonewarp について'], ['/about#connect', 'ログイン用の拡張機能'], ['/check', '接続の確認'], ['/privacy', 'プライバシーポリシー'], ['https://github.com/12zend/tonewarp', 'ソースコード']]),
     links('Scratch', [[config.scratch, 'Scratch'], [`${config.scratch}/community_guidelines`, 'コミュニティ・ガイドライン']]),
     h('p', {class: 'legal'}, 'tonewarp は Scratch の公式サイトではありません。')));
 if (config.demo) document.body.prepend(h('p', {class: 'demo'}, 'デモ。作品と人は架空で、送信しても誰にも届きません。'));

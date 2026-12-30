@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>プライバシーポリシー - tonewarp</title>
+<meta name="description" content="tonewarp と拡張機能 tonewarp connect が扱う情報と、その使い道。">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="main">
+<div class="page prose-page">
+<p><a href="/">tonewarp</a></p>
+<h1 class="display">プライバシーポリシー</h1>
+<p class="lede">サイト tonewarp と、ブラウザーの拡張機能 tonewarp connect が扱う情報についての説明です。</p>
+<p class="fine">2026年12月30日から。<a href="#en" lang="en">English</a></p>
+<p>tonewarp は個人が作っている非公式のサイトです。Scratch 財団と Scratch チームは関わっていません。</p>
+
+<h2>拡張機能が扱うもの</h2>
+<p>拡張機能は、Scratch のログイン情報 (scratchsessionsid という Cookie の値) だけを読みます。パスワード、ほかの Cookie、見ているページや履歴は読みません。</p>
+<ul>
+<li>読むのは、拡張機能の画面で「同意して渡す」を押し、ブラウザーが出す許可の確認にも応じた後だけです。</li>
+<li>渡す先は、拡張機能の画面に示した tonewarp のサーバー1つだけです。暗号化された通信 (HTTPS) で送ります。</li>
+<li>渡すのは、「Scratch のログインで続ける」を押したときと、1度ログインした後に tonewarp を開いて、ログインが切れていたときです。</li>
+<li>拡張機能の中に残すのは、同意したという印だけです。ログイン情報は残しません。</li>
+</ul>
+
+<h2>ログイン情報の使い道</h2>
+<ul>
+<li>誰のログインかを Scratch に確かめ、ユーザー名、ユーザー番号、操作に要る合言葉 (トークン) を受け取ります。</li>
+<li>あなたが操作したときに、コメント、好き、お気に入り、フォローを Scratch に送ります。</li>
+<li>フォロー中の人の新作と、作品に好きやお気に入りを付けたかどうかを、Scratch から受け取って表示します。</li>
+</ul>
+<p>これ以外には使いません。広告、信用の審査、AI の学習には使わず、売ることも、Scratch 以外に渡すこともありません。</p>
+
+<h2>保存する場所と期間</h2>
+<p>ログイン情報、トークン、ユーザー名、ユーザー番号は、サーバーが暗号化 (AES-GCM) して、あなたのブラウザーの Cookie に入れます。ページのプログラムからは読めません。サーバーは、通信のたびにこの Cookie を受け取って使い、手元には保存しません。</p>
+<p>Cookie は14日で期限が切れます。途中で Scratch に確かめ直したときは、そこから14日です。</p>
+
+<h2>消し方</h2>
+<ul>
+<li><strong>ログアウトする:</strong> tonewarp の右上のメニューから「ログアウト」を押すと、Cookie が消えます。</li>
+<li><strong>同意を取り消す:</strong> 拡張機能のアイコンを押して「接続をやめる」を選ぶと、同意と scratch.mit.edu へのアクセスの許可がなくなり、tonewarp からもログアウトします。tonewarp を開いていないときは、次に開いたときにログアウトします。</li>
+<li><strong>拡張機能を消す:</strong> 拡張機能だけを消しても、Cookie は期限まで残ります。先にログアウトするか、ブラウザーの設定でこのサイトのデータを消してください。</li>
+</ul>
+<p>どの方法でも、Scratch のほうはログインしたままで、送ったコメントなども Scratch に残ります。</p>
+
+<h2>サイトが扱う、そのほかの情報</h2>
+<ul>
+<li><strong>端末に残すもの:</strong> 遊んだ作品と時間、好きなジャンル、前回のおすすめ。サーバーには送りません。「履歴」のページから消せます。</li>
+<li><strong>検索:</strong> 検索した言葉、開いた作品やユーザーの名前は、Scratch から情報をもらうためにサーバーを通ります。おすすめの候補を探すときは、よく遊ぶタグや作者の名前で検索します。</li>
+<li><strong>IP アドレス:</strong> 使いすぎを防ぐため、送信の回数を数える間だけ、サーバーのメモリーに置きます。</li>
+<li><strong>不具合の記録:</strong> 通信に失敗したとき、開いた場所 (作品の番号やユーザー名を含むことがあります) とエラーの種類を記録します。Cookie、ログイン情報、コメントの本文は記録しません。</li>
+<li><strong>パスワード:</strong> パスワードでのログインは、標準では使えません。使える設定のときは、入力したパスワードを Scratch に確かめるためだけに送り、保存しません。</li>
+</ul>
+<p>アクセス解析と広告は入れていません。</p>
+
+<h2>情報が通るほかの会社</h2>
+<ul>
+<li><strong>Cloudflare:</strong> このサイトを動かしている会社です。通信はここを通り、IP アドレスなどが処理されます。</li>
+<li><strong>Scratch:</strong> 作品、画像、音は、あなたのブラウザーが Scratch から直接読み込みます。操作はサーバーを通って Scratch に届きます。</li>
+</ul>
+
+<h2>拡張機能についての約束</h2>
+<p>tonewarp connect が受け取った情報の使用は、Limited Use の要件を含む、Chrome ウェブストアのユーザーデータに関するポリシーに従います。</p>
+
+<h2>年齢</h2>
+<p>保護者の同意が必要な年齢の人は、ログインを渡す前に保護者と相談してください。</p>
+
+<h2>変更と連絡先</h2>
+<p>渡すもの、渡す先、使い道のどれかを変えるときは、このページを直し、拡張機能でもう一度同意を求めます。</p>
+<p>連絡先: 【公開前に記入: 問い合わせ用のメールアドレス】</p>
+
+<div lang="en">
+<h2 id="en">Privacy policy (English)</h2>
+<p>This policy covers the tonewarp website and the tonewarp connect browser extension. tonewarp is an unofficial site made by an individual. It is not affiliated with the Scratch Foundation or the Scratch Team.</p>
+<p><strong>What the extension handles.</strong> Only your Scratch login: the value of the cookie named scratchsessionsid. It does not read your password, other cookies, or your browsing. It reads the login only after you choose “Agree and share” in the extension and allow access to scratch.mit.edu. It sends it over HTTPS to the one tonewarp server named on that screen, when you log in and when you open tonewarp again after that login has expired. The extension itself stores only the fact that you agreed.</p>
+<p><strong>How it is used.</strong> To ask Scratch whose login it is (username, user number and an action token), to send the comments, loves, favorites and follows you make, and to show new projects from people you follow and whether you have loved or favorited a project. It is not used for advertising, credit decisions or AI training. It is not sold, and it is not given to anyone but Scratch.</p>
+<p><strong>Storage.</strong> The server encrypts the login, token, username and user number (AES-GCM) and puts them in a cookie in your browser that page scripts cannot read. The server uses the cookie on each request and keeps no copy. The cookie expires after 14 days, counted again if the login is rechecked with Scratch.</p>
+<p><strong>Deleting it.</strong> Log out on tonewarp, or click the extension’s icon and choose “Disconnect”. Disconnecting withdraws your consent and the access to scratch.mit.edu, and logs you out of tonewarp now or the next time you open it. Removing the extension alone leaves the cookie until it expires. You stay logged in to Scratch, and what you posted stays on Scratch.</p>
+<p><strong>Other data on the site.</strong> Play history, favorite genres and recommendations stay on your device. Search words, and the projects and users you open, pass through the server to get information from Scratch. Recommendations search for tags and creators you often play. Your IP address is held in memory to limit how often requests are made. When a request fails, the address opened (which can include a project number or username) and the type of error are logged, never cookies, logins or comment text. Password login is off by default; where it is on, the password is sent to Scratch to check it and is not stored. There are no analytics or ads.</p>
+<p><strong>Other companies.</strong> The site runs on Cloudflare, which processes traffic, including IP addresses. Your browser loads projects, images and sounds directly from Scratch.</p>
+<p><strong>Limited Use.</strong> The use of information received by tonewarp connect will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+<p><strong>Age, changes and contact.</strong> If you need a parent or guardian’s consent at your age, talk to them before sharing your login. If what is shared, where it goes or how it is used changes, this page will be updated and the extension will ask for your consent again. Contact: 【公開前に記入: contact email address】</p>
+</div>
+</div>
+</main>
+</body>
+</html>

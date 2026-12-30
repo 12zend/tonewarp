@@ -19,16 +19,19 @@ whenSignedOut(() => set(null));
 
 export const hasExtension = () => document.documentElement.dataset.tonewarpConnect === '1';
 /** 拡張機能に、つなぐよう頼む。ログイン情報そのものはページには渡ってこない */
-const viaExtension = () => new Promise((ok, ng) => {
-    const id = crypto.randomUUID(), timer = setTimeout(() => done(ng, new Error('拡張機能から返事がありません。ページを読み込み直してください。')), 20000);
+const viaExtension = ({quiet = false, onwait = () => {}} = {}) => new Promise((ok, ng) => {
+    const id = crypto.randomUUID(), late = ms => setTimeout(() => done(ng, new Error('拡張機能から返事がありません。ページを読み込み直してください。')), ms);
+    let timer = late(20000);
     const listen = e => {
         const d = e.data;
         if (e.source !== window || e.origin !== location.origin || d?.source !== 'tonewarp-connect' || d.id !== id) return;
+        // 拡張機能が、渡してよいかを別のタブで聞いている。読んで決めてもらうので、長く待つ
+        if (d.waiting) { clearTimeout(timer); timer = late(6e5); onwait(); return; }
         if (d.user) done(ok, d.user); else done(ng, Object.assign(new Error(d.message || 'つなげませんでした。'), {code: d.code}));
     };
     const done = (f, v) => { clearTimeout(timer); removeEventListener('message', listen); f(v); };
     addEventListener('message', listen);
-    postMessage({source: 'tonewarp-page', type: 'connect', id}, location.origin);
+    postMessage({source: 'tonewarp-page', type: 'connect', id, quiet}, location.origin);
 });
 
 export const startAccount = async () => {
@@ -36,8 +39,10 @@ export const startAccount = async () => {
     passwordLogin = !!me.passwordLogin;
     set(u);
     // 前につないだことがあるなら、黙ってつなぎ直す
-    if (!u && store.autoConnect() && hasExtension()) await viaExtension().then(set, () => {});
+    if (!u && store.autoConnect() && hasExtension()) await viaExtension({quiet: true}).then(set, () => {});
 };
+// 拡張機能で「接続をやめる」が押された。Cookie はもう消えている
+addEventListener('message', e => { if (e.source === window && e.origin === location.origin && e.data?.source === 'tonewarp-connect' && e.data.cleared) { store.setAutoConnect(false); startAccount(); } });
 export const signOut = async () => {
     await post('/logout').catch(() => {});
     store.setAutoConnect(false); set(null);
@@ -58,7 +63,7 @@ export const openDialog = why => new Promise(finish => {
     };
     const extension = hasExtension()
         ? h('div', {class: 'way'}, h('p', null, 'このブラウザーで Scratch にログインしていれば、パスワードなしで続けられます。'),
-            h('button', {class: 'btn go wide', type: 'button', onclick: e => attempt(e.currentTarget, async () => { const u = await viaExtension(); store.setAutoConnect(true); return u; })}, 'Scratch のログインで続ける'))
+            h('button', {class: 'btn go wide', type: 'button', onclick: e => attempt(e.currentTarget, async () => { const u = await viaExtension({onwait: () => { error.textContent = '拡張機能の確認画面を開きました。読んで決めると、ここに戻ります。'; }}); store.setAutoConnect(true); return u; })}, 'Scratch のログインで続ける'))
         : h('div', {class: 'way'}, h('h3', null, '拡張機能を使う'),
             h('p', null, 'tonewarp connect を入れると、このブラウザーの Scratch のログインをそのまま使えます。', h('a', {href: '/about#connect'}, '入れ方')));
     const name = h('input', {name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: 30}), password = h('input', {name: 'password', type: 'password', autocomplete: 'current-password', required: true, maxlength: 200});

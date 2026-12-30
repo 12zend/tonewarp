@@ -26,10 +26,12 @@ npm run build:extension                                # 手元 (http://localhos
 npm run build:extension -- https://tonewarp.example    # 公開した場所用
 ```
 
-できた `extension/dist` を、Chrome か Edge の `chrome://extensions` →「デベロッパー モード」→「パッケージ化されていない拡張機能を読み込む」で選びます。あとは画面の「ログイン」を押すだけです。1度ログインすると、次からは自動でログインします。
+できた `extension/dist` を、Chrome か Edge の `chrome://extensions` →「デベロッパー モード」→「パッケージ化されていない拡張機能を読み込む」で選びます。画面の「ログイン」を押すと、初めてのときは拡張機能が、渡すものと使い道を示して同意を求めます。1度ログインすると、次からは自動でログインします。やめるときは、拡張機能のアイコンから「接続をやめる」を選びます。
+
+Chrome ウェブストアに出すための ZIP は `npm run package:extension` で作れます。手順は [extension/store](extension/store/README.md) にあります。
 
 - 拡張機能は、組み立てたときに決めた1つの場所にしかログイン情報を渡しません。ページのスクリプトにも見せません
-- サーバーは、受け取ったログイン情報が誰のものかを Scratch に確かめ、暗号化して HttpOnly の Cookie に入れます。サーバーには残しません
+- サーバーは、受け取ったログイン情報が誰のものかを Scratch に確かめ、暗号化して HttpOnly の Cookie に入れます。サーバーには残しません。扱う情報の全体は `public/privacy.html` にあります
 - `PASSWORD_LOGIN=1` にすると、ユーザー名とパスワードでのログインも使えます。利用者のパスワードがサーバーを通るので、既定では切ってあります
 
 ## Cloudflare Pages で公開する

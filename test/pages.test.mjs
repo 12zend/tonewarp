@@ -181,3 +181,22 @@ test('知らないページ / このサイトについて / ログアウト', as
     b.button('ログアウト').click(); await b.until(() => b.button('ログイン'));
     assert.equal(site.jar.cookie, '');
 });
+test('拡張機能: 確認画面の返事を待って、そのままログインする。やめるとログアウトする', async () => {
+    const send = globalThis.postMessage, asked = [];
+    const answer = data => { const e = new MessageEvent('message', {data: {source: 'tonewarp-connect', ...data}, origin: location.origin}); Object.defineProperty(e, 'source', {value: globalThis}); dispatchEvent(e); };
+    globalThis.postMessage = d => asked.push(d);
+    document.documentElement.dataset.tonewarpConnect = '1';
+    try {
+        const {account, openDialog, signOut} = await import('../public/js/account.js');
+        await signOut();
+        const done = openDialog();
+        b.button('Scratch のログインで続ける').click();
+        assert.equal(asked[0].quiet, false);
+        answer({id: asked[0].id, waiting: true});
+        assert.ok(b.$('.form-error').textContent.includes('確認画面を開きました'));
+        answer({id: asked[0].id, user: {id: 1, name: 'someone', avatar: null}});
+        assert.equal(await done, true); assert.equal(account.user.name, 'someone'); assert.equal(store.autoConnect(), true);
+        answer({cleared: true});
+        await b.until(() => account.user === null); assert.equal(store.autoConnect(), false);
+    } finally { globalThis.postMessage = send; delete document.documentElement.dataset.tonewarpConnect; }
+});

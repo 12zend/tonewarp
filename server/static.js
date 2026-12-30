@@ -54,7 +54,7 @@ export const createStatic = (root, config) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('method not allowed', {status: 405, headers: {...secure, allow: 'GET, HEAD'}});
         let p;
         try { p = decodeURIComponent(new URL(req.url).pathname); } catch { p = '/%'; }
-        const page = PAGES.test(p), file = path.join(root, page ? 'index.html' : path.posix.normalize(p));
+        const page = PAGES.test(p), file = path.join(root, page ? 'index.html' : p === '/privacy' ? 'privacy.html' : path.posix.normalize(p));
         // 点で始まるものと、root の外は見せない
         const ok = page || (file.startsWith(root + path.sep) && !/(^|\/)\./.test(p) && !p.includes('\0') && TYPES[path.extname(file)]);
         const e = ok ? await load(file) : null;
