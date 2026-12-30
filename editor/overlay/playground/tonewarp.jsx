@@ -81,8 +81,13 @@ else if (outside) {
         const stop = store.subscribe(() => { if (look()) stop(); });
     });
 
+    // 開いた後にブロックを並べ直すだけでも、scratch-gui は「変わった」と言う。利用者が枠の中に触るまでは、変わったことにしない
+    let touched = false;
+    for (const type of ['pointerdown', 'keydown', 'drop']) addEventListener(type, () => { touched = true; }, true);
+
     let last = {title: null, changed: null, state: null};
     store.subscribe(() => {
+        if (!touched && gui().projectChanged) { store.dispatch(setProjectUnchanged()); return; }
         const {projectTitle: title, projectChanged: changed, projectState: {loadingState: state}} = gui(), old = last;
         last = {title, changed, state};
         if (!busy && state !== old.state) {
@@ -122,6 +127,7 @@ else if (outside) {
                 // 描画の準備が、読み込みの後に「変わった」と知らせることがある
                 await new Promise(r => setTimeout(r));
                 store.dispatch(setProjectUnchanged());
+                touched = false;
             } finally { busy = false; }
         },
         /** 今の中身。files: ファイル名 → 中身 (project.json は入れない) */
