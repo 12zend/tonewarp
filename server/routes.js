@@ -55,7 +55,7 @@ export const routes = ({cache, up, sessions, config, now}) => {
     const identify = async id => {
         const {status, body} = await up.call('site', '/session/', {session: {id, token: ''}});
         const u = body?.user;
-        if (status >= 400 || !u?.username || !u.token || !/^[\w-]{1,30}$/.test(u.username) || !/^[\w:.-]+$/.test(u.token)) return null;
+        if (status >= 400 || !u?.username || !u.token || !/^[\w-]{1,30}$/.test(u.username) || !/^[\x21-\x7e]{1,500}$/.test(u.token)) return null;
         if (u.banned) throw new HttpError(403, 'banned', 'このアカウントは Scratch で停止されています。');
         return {id, token: u.token, name: u.username, uid: Number(u.id) || null};
     };
